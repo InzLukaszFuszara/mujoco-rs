@@ -981,6 +981,9 @@ impl Drop for MjRenderer {
 
 #[cfg(test)]
 mod test {
+    use std::cell::Cell;
+
+    use crate::mujoco_c::{mjKEY_BACKSPACE, mjKEY_ENTER, mjKEY_END};
     use crate::assert_relative_eq;
 
     use super::*;
@@ -1143,5 +1146,74 @@ mod test {
         context.read_pixels(Some(&mut rgb), None, &area).unwrap();
         assert_ne!(rgb, drawn);
         assert_eq!(context.gl_error(), 0);
+    }
+
+    /// Clicks and types in a user interface, and checks the edited values and the drawn pixels.
+    /// This is only run on Linux due to EGL requirements (winit cannot be used on multiple threads).
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn test_ui() {
+        const HEIGHT: i32 = 400;
+        let model = MjModel::from_xml_string(MODEL).unwrap();
+        let mut renderer = MjRenderer::builder().build(&model).unwrap();
+        renderer.gl_state.make_current().unwrap();
+        let context = &mut renderer.context;
+        context.offscreen();
+
+        let (flag, option, text) = (Cell::new(0), Cell::new(0), MjUiText::new("old"));
+        let categories = Cell::new(0);
+        let mut ui = MjUi::new(1, 2);
+        ui.add([
+            MjUiDef::section("Section", MjtSection::mjSECT_OPEN),
+            MjUiDef::check_int("Check", &flag).with_user_id(5),
+            MjUiDef::radio("Radio", &option, &["one", "two"]),
+            MjUiDef::edit_text("Text", &text),
+            MjUiDef::button("Button").with_category(4),
+        ]);
+        ui.set_predicate(|category| { categories.set(categories.get() + category); false });
+        ui.resize(context);
+        context.add_aux(2, ui.width(), ui.max_height(), 0).unwrap();
+
+        let area = MjrRectangle::new(0, 0, ui.width() as i32, HEIGHT);
+        let mut state = MjUiState { nrect: 2, mouserect: 1, ..Default::default() };
+        state.rect[..2].fill(area);
+        ui.update(None, None, &state, context);
+        assert_eq!(categories.get(), 4);
+
+        let mut click = |ui: &mut MjUi, item: usize| {
+            let rect = ui.ffi().sect[0].item[item].rect;
+            state.x = f64::from(rect.left + rect.width - 5);
+            state.y = f64::from(HEIGHT - ui.height() as i32 + rect.bottom + rect.height / 2);
+            state.button = MjtButton::mjBUTTON_LEFT as i32;
+            [(MjtEvent::mjEVENT_PRESS, 1), (MjtEvent::mjEVENT_RELEASE, 0)].map(|(event, left)| {
+                (state.type_, state.left, state.dragrect) = (event as i32, left, left);
+                ui.event(&mut state, context)
+            })
+        };
+        assert_eq!(click(&mut ui, 0)[0], Some(MjUiItemId { section: 0, item: 0, user_id: 5 }));
+        assert_eq!(flag.get(), 1);
+        assert_eq!(click(&mut ui, 1)[0].unwrap().item, 1);
+        assert_eq!(option.get(), 1);
+        // The predicate disables the button.
+        assert_eq!(click(&mut ui, 3), [None; 2]);
+
+        click(&mut ui, 2);
+        state.type_ = MjtEvent::mjEVENT_KEY as i32;
+        for key in [mjKEY_END, mjKEY_BACKSPACE, b'7'.into(), mjKEY_ENTER] {
+            state.key = key as i32;
+            ui.event(&mut state, context);
+        }
+        assert_eq!(text.get(), "ol7");
+
+        let mut rgb = vec![0; (area.width * area.height * 3) as usize];
+        context.rectangle(area, [0.0, 0.0, 0.0, 1.0]);
+        ui.render(&state, context);
+        context.read_pixels(Some(&mut rgb), None, &area).unwrap();
+        assert!(rgb.iter().any(|&value| value != 0));
+        assert_eq!(context.gl_error(), 0);
+
+        option.set(2);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| ui.render(&state, context)));
+        assert!(result.is_err());
     }
 }

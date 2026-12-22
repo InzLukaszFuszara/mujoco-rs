@@ -29,7 +29,7 @@ The 7.0.0 row includes 12 functions that need no wrapper. Rust owns the memory t
 
 Done when: the unit tests pass, and each struct field has an accessor.
 
-### M2: 8.1.0, visualization, plugins and tools (this release)
+### M2: 8.1.0, visualization, plugins and tools
 
 - [x] Wrap the remaining `mjv_*` and `mjr_*` functions.
 - [x] Wrap the remaining `mjs_*` utilities, and `mj_copyBack` and `mj_recompile`.
@@ -38,11 +38,11 @@ Done when: the unit tests pass, and each struct field has an accessor.
 
 Done when: `mujoco.h` has no function with the status `planned`, except the UI functions.
 
-### M3: 8.2.0, batch simulation and the UI framework
+### M3: 8.2.0, batch simulation and the UI framework (this release)
 
-- [ ] Add `mjbatch.h` to the FFI bindings.
-- [ ] Wrap the batch functions (`mjb_*`).
-- [ ] Wrap the UI framework (`mjui_*`).
+- [x] Add `mjbatch.h` to the FFI bindings.
+- [x] Wrap the batch functions (`mjb_*`).
+- [x] Wrap the UI framework (`mjui_*`).
 
 Done when: a batch rollout gives the same states as single steps of `MjData`.
 
@@ -393,14 +393,14 @@ Done when: no function has the status `planned`.
 
 | MuJoCo 4.2 | MuJoCo-rs | Version | Status |
 |---|---|---|---|
-| `mjui_themeSpacing` | `MjUi::theme_spacing` | 8.2.0 | planned |
-| `mjui_themeColor` | `MjUi::theme_color` | 8.2.0 | planned |
-| `mjui_add` | `MjUi::add` | 8.2.0 | planned |
-| `mjui_addToSection` | `MjUi::add_to_section` | 8.2.0 | planned |
-| `mjui_resize` | `MjUi::resize` | 8.2.0 | planned |
-| `mjui_update` | `MjUi::update` | 8.2.0 | planned |
-| `mjui_event` | `MjUi::event` | 8.2.0 | planned |
-| `mjui_render` | `MjUi::render` | 8.2.0 | planned |
+| `mjui_themeSpacing` | `MjUiThemeSpacing::builtin` | 8.2.0 | done |
+| `mjui_themeColor` | `MjUiThemeColor::builtin` | 8.2.0 | done |
+| `mjui_add` | `MjUi::add` | 8.2.0 | done |
+| `mjui_addToSection` | `MjUi::add_to_section` | 8.2.0 | done |
+| `mjui_resize` | `MjUi::resize` | 8.2.0 | done |
+| `mjui_update` | `MjUi::update` | 8.2.0 | done |
+| `mjui_event` | `MjUi::event` | 8.2.0 | done |
+| `mjui_render` | `MjUi::render` | 8.2.0 | done |
 
 ### `mujoco.h`: Error and memory
 
@@ -828,31 +828,31 @@ Done when: no function has the status `planned`.
 
 | MuJoCo 4.2 | MuJoCo-rs | Version | Status |
 |---|---|---|---|
-| `mjb_defaultConfig` | `MjBatch::default_config` | 8.2.0 | planned |
-| `mjb_makeBatch` | `MjBatch::make_batch` | 8.2.0 | planned |
-| `mjb_deleteBatch` | `MjBatch::delete_batch` | 8.2.0 | planned |
-| `mjb_nstate` | `MjBatch::nstate` | 8.2.0 | planned |
-| `mjb_state` | `MjBatch::state` | 8.2.0 | planned |
-| `mjb_stateComponent` | `MjBatch::state_component` | 8.2.0 | planned |
-| `mjb_warning` | `MjBatch::warning` | 8.2.0 | planned |
-| `mjb_step` | `MjBatch::step` | 8.2.0 | planned |
-| `mjb_forward` | `MjBatch::forward` | 8.2.0 | planned |
-| `mjb_reset` | `MjBatch::reset` | 8.2.0 | planned |
-| `mjb_status` | `MjBatch::status` | 8.2.0 | planned |
-| `mjb_error` | `MjBatch::error` | 8.2.0 | planned |
-| `mjb_output` | `MjBatch::output` | 8.2.0 | planned |
-| `mjb_expand` | `MjBatch::expand` | 8.2.0 | planned |
-| `mjb_expanded` | `MjBatch::expanded` | 8.2.0 | planned |
-| `mjb_setConst` | `MjBatch::set_const` | 8.2.0 | planned |
-| `mjb_setModels` | `MjBatch::set_models` | 8.2.0 | planned |
-| `mjb_rollout` | `MjBatch::rollout` | 8.2.0 | planned |
-| `mjb_apply` | `MjBatch::apply` | 8.2.0 | planned |
-| `mjb_getModel` | `MjBatch::model` | 8.2.0 | planned |
-| `mjb_getData` | `MjBatch::data` | 8.2.0 | planned |
-| `mjb_nsim` | `MjBatch::nsim` | 8.2.0 | planned |
-| `mjb_nthread` | `MjBatch::nthread` | 8.2.0 | planned |
-| `mjb_persistent` | `MjBatch::persistent` | 8.2.0 | planned |
-| `mjb_model` | `MjBatch::model` | 8.2.0 | planned |
+| `mjb_defaultConfig` | `MjBatchConfig::default` | 8.2.0 | done |
+| `mjb_makeBatch` | `MjBatch::try_new` | 8.2.0 | done |
+| `mjb_deleteBatch` | `Drop for MjBatch` | 8.2.0 | done |
+| `mjb_nstate` | `MjBatch::nstate` | 8.2.0 | done |
+| `mjb_state` | `MjBatch::state` | 8.2.0 | done |
+| `mjb_stateComponent` | `MjBatch::state_component` | 8.2.0 | done |
+| `mjb_warning` | `MjBatch::warnings` | 8.2.0 | done |
+| `mjb_step` | `MjBatch::step` | 8.2.0 | done |
+| `mjb_forward` | `MjBatch::forward` | 8.2.0 | done |
+| `mjb_reset` | `MjBatch::reset` | 8.2.0 | done |
+| `mjb_status` | `MjBatch::status` | 8.2.0 | done |
+| `mjb_error` | `MjBatch::error` | 8.2.0 | done |
+| `mjb_output` | `MjBatch::output` | 8.2.0 | done |
+| `mjb_expand` | `MjBatch::expand` | 8.2.0 | done |
+| `mjb_expanded` | `MjBatch::expanded` | 8.2.0 | done |
+| `mjb_setConst` | `MjBatch::set_const` | 8.2.0 | done |
+| `mjb_setModels` | `MjBatch::set_models` | 8.2.0 | done |
+| `mjb_rollout` | `MjBatch::rollout` | 8.2.0 | done |
+| `mjb_apply` | `MjBatch::apply` | 8.2.0 | done |
+| `mjb_getModel` | `MjBatch::copy_model_to` | 8.2.0 | done |
+| `mjb_getData` | `MjBatch::copy_data_to` | 8.2.0 | done |
+| `mjb_nsim` | `MjBatch::nsim` | 8.2.0 | done |
+| `mjb_nthread` | `MjBatch::nthread` | 8.2.0 | done |
+| `mjb_persistent` | `MjBatch::is_persistent` | 8.2.0 | done |
+| `mjb_model` | `MjBatch::model` | 8.2.0 | done |
 
 ### `mjrfilament.h`: Filament rendering
 

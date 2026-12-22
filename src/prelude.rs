@@ -3,6 +3,7 @@ pub use crate::error::{
     MjResourceError,
     MjrContextError,
     MjPluginError,
+    MjBatchError,
     MjModelError,
     MjSceneError,
     MjEditError,
@@ -27,9 +28,11 @@ pub use crate::wrappers::mj_visualization::*;
 pub use crate::wrappers::mj_rendering::*;
 pub use crate::wrappers::mj_plugin::*;
 pub use crate::wrappers::mj_option::*;
+pub use crate::wrappers::mj_batch::*;
 pub use crate::wrappers::mj_model::*;
 pub use crate::wrappers::mj_data::*;
 pub use crate::wrappers::mj_sdf::*;
+pub use crate::wrappers::mj_ui::*;
 pub use crate::wrappers::mj_resource::{MjResource, write_resource};
 
 #[cfg(feature = "renderer")]

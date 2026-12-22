@@ -40,7 +40,7 @@ Write one line for each step: `CATEGORY number name: what the screenshot shows`.
 
 ## Last report
 
-MuJoCo 4.2.0, MuJoCo-rs 8.1.0, software OpenGL, example `rust_viewer`.
+MuJoCo 4.2.0, MuJoCo-rs 8.2.0, software OpenGL, example `rust_viewer`.
 
 ```text
 INFO 00 start: the trampoline, the ball, the side panel and the custom window are visible.
@@ -77,6 +77,33 @@ The three categories had 22 INFO, 6 WARNING and 0 ERROR lines.
 
 The script waits 0.15 s after each event. With 0.05 s, some mouse events were lost, in the 8.0.0
 viewer too.
+
+### MuJoCo user interface (`MjUi`)
+
+MuJoCo-rs 8.2.0, an offscreen framebuffer, one interface with each item type. The steps passed the
+events to `MjUi::event` directly.
+
+```text
+INFO 00 start: two sections are visible. "Disabled" is gray, and "Closed" shows only its title.
+INFO 01 check: "Check" is filled.
+INFO 02 byte: "Byte" is empty.
+INFO 03 radio_two: "two" is selected.
+INFO 04 select_press: the list with "red", "green" and "blue" is open.
+INFO 05 select_drag: "green" is highlighted under the mouse.
+INFO 06 select_release: the list is closed and the box shows "green".
+WARNING 07 select_click: a click without a drag closes the list at once. MuJoCo works this way.
+INFO 08 slider_int: the slider moved from 3 to 8.
+INFO 09 slider_num: the slider moved from 0.25 to 0.595.
+INFO 10 edit: the field is active and shows the cursor.
+INFO 11 key_backspace: the last digit is gone.
+INFO 12 key_9: the field shows "1 2.9".
+INFO 13 key_enter: the field is not active and keeps "1 2.9".
+INFO 14 disabled: no change, because the button is disabled.
+INFO 15 separator: the two buttons below the separator are hidden.
+INFO 16 title: the section "Closed" is open and shows its button.
+```
+
+### Notes
 
 The first run for 8.0.0 found one ERROR: the example model did not load. MuJoCo 4.2 does not accept `<edge damping>`
 with the `discrete` integrator. The example now uses `<elasticity damping>`.
