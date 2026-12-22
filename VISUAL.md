@@ -40,7 +40,8 @@ Write one line for each step: `CATEGORY number name: what the screenshot shows`.
 
 ## Last report
 
-MuJoCo 4.2.0, MuJoCo-rs 8.2.0, software OpenGL, example `rust_viewer`.
+MuJoCo 4.2.0, MuJoCo-rs 8.2.0, software OpenGL, example `rust_viewer`. Version 8.3.0 does not change the
+viewer.
 
 ```text
 INFO 00 start: the trampoline, the ball, the side panel and the custom window are visible.
@@ -102,6 +103,23 @@ INFO 14 disabled: no change, because the button is disabled.
 INFO 15 separator: the two buttons below the separator are hidden.
 INFO 16 title: the section "Closed" is open and shows its button.
 ```
+
+### Filament renderer
+
+MuJoCo-rs 8.3.0, software OpenGL, example `filament`. Filament has no window, so each step is one image
+after a mouse motion of the camera and 60 simulation steps.
+
+```text
+INFO 00 start: a red sphere, a green box and a transparent blue capsule are above a checker floor.
+INFO 01 rotate_h: the camera turned around the objects. The objects fell, and the shadows are closer.
+INFO 02 rotate_v: the camera is lower and shows the floor at a flat angle.
+INFO 03 zoom: the camera is farther away, and the edges of the floor are visible.
+INFO 04 move_h: the scene moved to the side. The objects are at the floor.
+```
+
+The first run found one ERROR: the sphere was invisible and the capsule was flat. Filament needs the
+size along each axis, and a geom has only the radius. The example converts the size now, and the
+documentation of `MjrfRenderable::set_size` states the difference.
 
 ### Notes
 

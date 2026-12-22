@@ -6715,6 +6715,728 @@ unsafe extern "C" {
 unsafe extern "C" {
     pub fn mjb_model(b: *const mjBatch) -> *const mjModel;
 }
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfContext_ {
+    _unused: [u8; 0],
+}
+pub type mjrfContext = mjrfContext_;
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfTexture_ {
+    _unused: [u8; 0],
+}
+pub type mjrfTexture = mjrfTexture_;
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfMesh_ {
+    _unused: [u8; 0],
+}
+pub type mjrfMesh = mjrfMesh_;
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfScene_ {
+    _unused: [u8; 0],
+}
+pub type mjrfScene = mjrfScene_;
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfLight_ {
+    _unused: [u8; 0],
+}
+pub type mjrfLight = mjrfLight_;
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfRenderable_ {
+    _unused: [u8; 0],
+}
+pub type mjrfRenderable = mjrfRenderable_;
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfRenderTarget_ {
+    _unused: [u8; 0],
+}
+pub type mjrfRenderTarget = mjrfRenderTarget_;
+pub type mjrfCallback =
+    ::std::option::Option<unsafe extern "C" fn(user_data: *mut ::std::os::raw::c_void)>;
+#[repr(u32)]
+#[derive(Debug, Clone, Hash, PartialEq, Eq, )]
+pub enum mjrGraphicsApi_ {
+    mjGRAPHICS_API_DEFAULT = 0,
+    mjGRAPHICS_API_OPENGL = 1,
+    mjGRAPHICS_API_VULKAN = 2,
+}
+pub use self::mjrGraphicsApi_ as mjrGraphicsApi;
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfContextConfig_ {
+    pub(crate) graphics_api: ::std::os::raw::c_int,
+    pub(crate) software_rendering: mjtBool,
+    pub(crate) native_window: *mut ::std::os::raw::c_void,
+}
+pub type mjrfContextConfig = mjrfContextConfig_;
+unsafe extern "C" {
+    pub fn mjrf_defaultContextConfig(config: *mut mjrfContextConfig);
+}
+unsafe extern "C" {
+    pub fn mjrf_createContext(config: *const mjrfContextConfig) -> *mut mjrfContext;
+}
+unsafe extern "C" {
+    pub fn mjrf_destroyContext(ctx: *mut mjrfContext);
+}
+unsafe extern "C" {
+    pub fn mjrf_getRendererInfo(ctx: *mut mjrfContext, info: *mut mjrRendererInfo);
+}
+#[repr(u32)]
+#[derive(Debug, Clone, Hash, PartialEq, Eq, )]
+pub enum mjrDrawMode_ {
+    mjDRAW_MODE_DEFAULT = 0,
+    mjDRAW_MODE_DEFAULT_NO_TEXTURES = 1,
+    mjDRAW_MODE_WIREFRAME = 2,
+    mjDRAW_MODE_DEPTH = 3,
+    mjDRAW_MODE_ISLANDS = 4,
+    mjDRAW_MODE_SEGMENTATION_BY_ID = 5,
+    mjDRAW_MODE_SEGMENTATION_BY_COLOR = 6,
+}
+pub use self::mjrDrawMode_ as mjrDrawMode;
+#[repr(u32)]
+#[derive(Debug, Clone, Hash, PartialEq, Eq, )]
+pub enum mjrQuality_ {
+    mjQUALITY_LOW = 0,
+    mjQUALITY_MEDIUM = 1,
+    mjQUALITY_HIGH = 2,
+    mjQUALITY_ULTRA = 3,
+}
+pub use self::mjrQuality_ as mjrQuality;
+#[repr(u32)]
+#[derive(Debug, Clone, Hash, PartialEq, Eq, )]
+pub enum mjrToneMapper_ {
+    mjTONE_MAPPER_LINEAR = 0,
+    mjTONE_MAPPER_PBR_NEUTRAL = 1,
+    mjTONE_MAPPER_ACES = 2,
+    mjTONE_MAPPER_ACES_LEGACY = 3,
+    mjTONE_MAPPER_FILMIC = 4,
+}
+pub use self::mjrToneMapper_ as mjrToneMapper;
+#[repr(u32)]
+#[derive(Debug, Clone, Hash, PartialEq, Eq, )]
+pub enum mjrShadowType_ {
+    mjSHADOW_TYPE_NONE = 0,
+    mjSHADOW_TYPE_HARD = 1,
+    mjSHADOW_TYPE_SOFT = 2,
+}
+pub use self::mjrShadowType_ as mjrShadowType;
+#[repr(u32)]
+#[derive(Debug, Clone, Hash, PartialEq, Eq, )]
+pub enum mjrAmbientOcclusionType_ {
+    mjAMBIENT_OCCLUSION_TYPE_NONE = 0,
+    mjAMBIENT_OCCLUSION_TYPE_SCALABLE = 1,
+    mjAMBIENT_OCCLUSION_TYPE_GROUND_TRUTH = 2,
+}
+pub use self::mjrAmbientOcclusionType_ as mjrAmbientOcclusionType;
+#[repr(u32)]
+#[derive(Debug, Clone, Hash, PartialEq, Eq, )]
+pub enum mjrDitheringType_ {
+    mjDITHERING_TYPE_NONE = 0,
+    mjDITHERING_TYPE_TEMPORAL = 1,
+}
+pub use self::mjrDitheringType_ as mjrDitheringType;
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfShadowOpts_ {
+    pub type_: ::std::os::raw::c_int,
+}
+pub type mjrfShadowOpts = mjrfShadowOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultShadowOpts(opts: *mut mjrfShadowOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfMaterialOpts_ {
+    pub rgb_color_type: ::std::os::raw::c_int,
+    pub enable_textures: mjtBool,
+}
+pub type mjrfMaterialOpts = mjrfMaterialOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultMaterialOpts(opts: *mut mjrfMaterialOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfHeadlightOpts_ {
+    pub enable: mjtBool,
+    pub intensity: f32,
+}
+pub type mjrfHeadlightOpts = mjrfHeadlightOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultHeadlightOpts(opts: *mut mjrfHeadlightOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfSkyboxOpts_ {
+    pub enable: mjtBool,
+}
+pub type mjrfSkyboxOpts = mjrfSkyboxOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultSkyboxOpts(opts: *mut mjrfSkyboxOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfHazeOpts_ {
+    pub enable: mjtBool,
+    pub color: [f32; 4usize],
+    pub ratio: f32,
+    pub slices: ::std::os::raw::c_int,
+}
+pub type mjrfHazeOpts = mjrfHazeOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultHazeOpts(opts: *mut mjrfHazeOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfFogOpts_ {
+    pub enable: mjtBool,
+    pub color: [f32; 3usize],
+    pub density: f32,
+    pub max_opacity: f32,
+    pub distance: f32,
+    pub cutoff: f32,
+    pub height: f32,
+    pub height_falloff: f32,
+}
+pub type mjrfFogOpts = mjrfFogOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultFogOpts(opts: *mut mjrfFogOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfBloomOpts_ {
+    pub enable: mjtBool,
+    pub quality: ::std::os::raw::c_int,
+    pub strength: f32,
+    pub levels: ::std::os::raw::c_int,
+    pub lens_flare: mjtBool,
+    pub starburst: mjtBool,
+}
+pub type mjrfBloomOpts = mjrfBloomOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultBloomOpts(opts: *mut mjrfBloomOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfVignetteOpts_ {
+    pub enable: mjtBool,
+    pub color: [f32; 4usize],
+    pub mid_point: f32,
+    pub roundness: f32,
+    pub feather: f32,
+}
+pub type mjrfVignetteOpts = mjrfVignetteOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultVignetteOpts(opts: *mut mjrfVignetteOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfReflectionOpts_ {
+    pub enable: mjtBool,
+}
+pub type mjrfReflectionOpts = mjrfReflectionOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultReflectionOpts(opts: *mut mjrfReflectionOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfDepthOfFieldOpts_ {
+    pub enable: mjtBool,
+    pub blur_strength: f32,
+    pub focus_distance: f32,
+    pub aspect_ratio: f32,
+    pub max_aperture_diameter: f32,
+}
+pub type mjrfDepthOfFieldOpts = mjrfDepthOfFieldOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultDepthOfFieldOpts(opts: *mut mjrfDepthOfFieldOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfDitheringOpts_ {
+    pub type_: ::std::os::raw::c_int,
+}
+pub type mjrfDitheringOpts = mjrfDitheringOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultDitheringOpts(opts: *mut mjrfDitheringOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfColorGradingOpts_ {
+    pub tone_mapper: ::std::os::raw::c_int,
+    pub output_color_space: ::std::os::raw::c_int,
+    pub exposure: f32,
+    pub night_adaptation: f32,
+    pub contrast: f32,
+    pub vibrance: f32,
+    pub saturation: f32,
+    pub temperature: f32,
+    pub tint: f32,
+    pub out_red: [f32; 3usize],
+    pub out_green: [f32; 3usize],
+    pub out_blue: [f32; 3usize],
+    pub shadows: [f32; 4usize],
+    pub midtones: [f32; 4usize],
+    pub highlights: [f32; 4usize],
+    pub tonal_ranges: [f32; 4usize],
+    pub slope: [f32; 3usize],
+    pub offset: [f32; 3usize],
+    pub power: [f32; 3usize],
+    pub shadow_gamma: [f32; 3usize],
+    pub mid_point: [f32; 3usize],
+    pub highlight_scale: [f32; 3usize],
+}
+pub type mjrfColorGradingOpts = mjrfColorGradingOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultColorGradingOpts(opts: *mut mjrfColorGradingOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfAntialiasingOpts_ {
+    pub fxaa_enable: mjtBool,
+    pub tsaa_enable: mjtBool,
+    pub msaa_samples: ::std::os::raw::c_int,
+}
+pub type mjrfAntialiasingOpts = mjrfAntialiasingOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultAntialiasingOpts(opts: *mut mjrfAntialiasingOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfAmbientOcclusionOpts_ {
+    pub type_: ::std::os::raw::c_int,
+    pub ssct_enable: mjtBool,
+    pub strength: f32,
+    pub power: f32,
+    pub quality: ::std::os::raw::c_int,
+    pub low_pass_filter: ::std::os::raw::c_int,
+    pub upsampling: ::std::os::raw::c_int,
+    pub radius: f32,
+    pub bent_normals: mjtBool,
+}
+pub type mjrfAmbientOcclusionOpts = mjrfAmbientOcclusionOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultAmbientOcclusionOpts(opts: *mut mjrfAmbientOcclusionOpts);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfRenderOpts_ {
+    pub ambient_occlusion: mjrfAmbientOcclusionOpts,
+    pub antialiasing: mjrfAntialiasingOpts,
+    pub bloom: mjrfBloomOpts,
+    pub color_grading: mjrfColorGradingOpts,
+    pub depth_of_field: mjrfDepthOfFieldOpts,
+    pub dithering: mjrfDitheringOpts,
+    pub fog: mjrfFogOpts,
+    pub haze: mjrfHazeOpts,
+    pub headlight: mjrfHeadlightOpts,
+    pub material: mjrfMaterialOpts,
+    pub reflection: mjrfReflectionOpts,
+    pub shadow: mjrfShadowOpts,
+    pub skybox: mjrfSkyboxOpts,
+    pub vignette: mjrfVignetteOpts,
+    pub post_processing: mjtBool,
+}
+pub type mjrfRenderOpts = mjrfRenderOpts_;
+unsafe extern "C" {
+    pub fn mjrf_defaultRenderOpts(opts: *mut mjrfRenderOpts);
+}
+unsafe extern "C" {
+    pub fn mjrf_modelRenderOpts(opts: *mut mjrfRenderOpts, model: *const mjModel);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfRenderRequest_ {
+    pub(crate) scene: *mut mjrfScene,
+    pub(crate) camera: mjrCamera,
+    pub(crate) viewport: mjrRect,
+    pub(crate) target: *mut mjrfRenderTarget,
+    pub(crate) draw_mode: ::std::os::raw::c_int,
+    pub(crate) post_processing: mjtBool,
+    pub(crate) reflections: mjtBool,
+    pub(crate) shadows: mjtBool,
+    pub(crate) skybox: mjtBool,
+    pub(crate) haze: mjtBool,
+    pub(crate) headlight: mjtBool,
+    pub(crate) headlight_color: [f32; 3usize],
+    pub(crate) headlight_intensity: f32,
+}
+pub type mjrfRenderRequest = mjrfRenderRequest_;
+unsafe extern "C" {
+    pub fn mjrf_defaultRenderRequest(request: *mut mjrfRenderRequest);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfReadPixelsRequest_ {
+    pub(crate) target: *mut mjrfRenderTarget,
+    pub(crate) output: *mut ::std::os::raw::c_void,
+    pub(crate) num_bytes: mjtSize,
+    pub(crate) read_completed: mjrfCallback,
+    pub(crate) user_data: *mut ::std::os::raw::c_void,
+}
+pub type mjrfReadRequest = mjrfReadPixelsRequest_;
+unsafe extern "C" {
+    pub fn mjrf_defaultReadRequest(request: *mut mjrfReadRequest);
+}
+pub type mjrfFrameHandle = u64;
+unsafe extern "C" {
+    pub fn mjrf_render(
+        ctx: *mut mjrfContext,
+        req: *const mjrfRenderRequest,
+        nreq: ::std::os::raw::c_int,
+        read_req: *const mjrfReadRequest,
+        nread_req: ::std::os::raw::c_int,
+    ) -> mjrfFrameHandle;
+}
+unsafe extern "C" {
+    pub fn mjrf_waitForFrame(ctx: *mut mjrfContext, frame: mjrfFrameHandle);
+}
+unsafe extern "C" {
+    pub fn mjrf_flush(ctx: *mut mjrfContext);
+}
+unsafe extern "C" {
+    pub fn mjrf_setClearColor(ctx: *mut mjrfContext, color: *const [f32; 3usize]);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfFrameStats_ {
+    pub frame_rate: f64,
+}
+pub type mjrfFrameStats = mjrfFrameStats_;
+unsafe extern "C" {
+    pub fn mjrf_defaultFrameStats(stats: *mut mjrfFrameStats);
+}
+unsafe extern "C" {
+    pub fn mjrf_getFrameStats(
+        ctx: *mut mjrfContext,
+        frame: mjrfFrameHandle,
+        stats_out: *mut mjrfFrameStats,
+    );
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfTextureConfig_ {
+    pub width: ::std::os::raw::c_int,
+    pub height: ::std::os::raw::c_int,
+    pub format: ::std::os::raw::c_int,
+    pub color_space: ::std::os::raw::c_int,
+    pub sampler_type: ::std::os::raw::c_int,
+}
+pub type mjrfTextureConfig = mjrfTextureConfig_;
+unsafe extern "C" {
+    pub fn mjrf_defaultTextureConfig(config: *mut mjrfTextureConfig);
+}
+unsafe extern "C" {
+    pub fn mjrf_createTexture(
+        ctx: *mut mjrfContext,
+        config: *const mjrfTextureConfig,
+    ) -> *mut mjrfTexture;
+}
+unsafe extern "C" {
+    pub fn mjrf_destroyTexture(texture: *mut mjrfTexture);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfTextureData_ {
+    pub(crate) bytes: *const ::std::os::raw::c_void,
+    pub(crate) num_bytes: mjtSize,
+    pub(crate) release: mjrfCallback,
+    pub(crate) user_data: *mut ::std::os::raw::c_void,
+}
+pub type mjrfTextureData = mjrfTextureData_;
+unsafe extern "C" {
+    pub fn mjrf_defaultTextureData(data: *mut mjrfTextureData);
+}
+unsafe extern "C" {
+    pub fn mjrf_uploadTexture(texture: *mut mjrfTexture, data: *const mjrfTextureData);
+}
+unsafe extern "C" {
+    pub fn mjrf_getTextureWidth(texture: *const mjrfTexture) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn mjrf_getTextureHeight(texture: *const mjrfTexture) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn mjrf_getTextureSamplerType(texture: *const mjrfTexture) -> ::std::os::raw::c_int;
+}
+pub const mjMAX_VERTEX_ATTRIBUTES: _bindgen_ty_2 = _bindgen_ty_2::mjMAX_VERTEX_ATTRIBUTES;
+#[repr(u32)]
+#[derive(Debug, Clone, Hash, PartialEq, Eq, )]
+pub enum _bindgen_ty_2 {
+    mjMAX_VERTEX_ATTRIBUTES = 16,
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfMeshConfig_ {
+    pub max_vertices: mjtSize,
+    pub max_indices: mjtSize,
+    pub num_attributes: ::std::os::raw::c_int,
+    pub attributes: [mjrVertexAttribute; 16usize],
+    pub interleaved: mjtBool,
+    pub index_type: ::std::os::raw::c_int,
+    pub primitive_type: ::std::os::raw::c_int,
+}
+pub type mjrfMeshConfig = mjrfMeshConfig_;
+unsafe extern "C" {
+    pub fn mjrf_defaultMeshConfig(config: *mut mjrfMeshConfig);
+}
+unsafe extern "C" {
+    pub fn mjrf_createMesh(ctx: *mut mjrfContext, config: *const mjrfMeshConfig) -> *mut mjrfMesh;
+}
+unsafe extern "C" {
+    pub fn mjrf_destroyMesh(mesh: *mut mjrfMesh);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfMeshData_ {
+    pub(crate) num_vertices: mjtSize,
+    pub(crate) vertices: [*const ::std::os::raw::c_void; 16usize],
+    pub(crate) num_indices: mjtSize,
+    pub(crate) indices: *const ::std::os::raw::c_void,
+    pub(crate) compute_bounds: mjtBool,
+    pub(crate) bounds_min: [f32; 3usize],
+    pub(crate) bounds_max: [f32; 3usize],
+    pub(crate) release: mjrfCallback,
+    pub(crate) user_data: *mut ::std::os::raw::c_void,
+}
+pub type mjrfMeshData = mjrfMeshData_;
+unsafe extern "C" {
+    pub fn mjrf_defaultMeshData(data: *mut mjrfMeshData);
+}
+unsafe extern "C" {
+    pub fn mjrf_uploadMesh(mesh: *mut mjrfMesh, data: *const mjrfMeshData);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfSceneParams_ {
+    pub unused: ::std::os::raw::c_char,
+}
+pub type mjrfSceneParams = mjrfSceneParams_;
+unsafe extern "C" {
+    pub fn mjrf_defaultSceneParams(params: *mut mjrfSceneParams);
+}
+unsafe extern "C" {
+    pub fn mjrf_createScene(
+        ctx: *mut mjrfContext,
+        params: *const mjrfSceneParams,
+    ) -> *mut mjrfScene;
+}
+unsafe extern "C" {
+    pub fn mjrf_destroyScene(scene: *mut mjrfScene);
+}
+unsafe extern "C" {
+    pub fn mjrf_addSceneLight(scene: *mut mjrfScene, light: *mut mjrfLight);
+}
+unsafe extern "C" {
+    pub fn mjrf_removeSceneLight(scene: *mut mjrfScene, light: *mut mjrfLight);
+}
+unsafe extern "C" {
+    pub fn mjrf_addSceneRenderable(scene: *mut mjrfScene, renderable: *mut mjrfRenderable);
+}
+unsafe extern "C" {
+    pub fn mjrf_removeSceneRenderable(scene: *mut mjrfScene, renderable: *mut mjrfRenderable);
+}
+unsafe extern "C" {
+    pub fn mjrf_setSceneSkybox(scene: *mut mjrfScene, texture: *const mjrfTexture);
+}
+unsafe extern "C" {
+    pub fn mjrf_configureSceneFromModel(scene: *mut mjrfScene, model: *const mjModel);
+}
+unsafe extern "C" {
+    pub fn mjrf_setSceneMsaa(scene: *mut mjrfScene, samples: ::std::os::raw::c_int);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfLightParams_ {
+    pub(crate) type_: ::std::os::raw::c_int,
+    pub(crate) texture: *const mjrfTexture,
+    pub(crate) color: [f32; 3usize],
+    pub(crate) intensity: f32,
+    pub(crate) cast_shadow: mjtBool,
+    pub(crate) range: f32,
+    pub(crate) cutoff: f32,
+    pub(crate) softness: f32,
+    pub(crate) shadow_map_size: ::std::os::raw::c_int,
+    pub(crate) bulb_radius: f32,
+    pub(crate) image_diffuse_scale: f32,
+}
+pub type mjrfLightParams = mjrfLightParams_;
+unsafe extern "C" {
+    pub fn mjrf_defaultLightParams(params: *mut mjrfLightParams);
+}
+unsafe extern "C" {
+    pub fn mjrf_createLight(
+        ctx: *mut mjrfContext,
+        params: *const mjrfLightParams,
+    ) -> *mut mjrfLight;
+}
+unsafe extern "C" {
+    pub fn mjrf_destroyLight(light: *mut mjrfLight);
+}
+unsafe extern "C" {
+    pub fn mjrf_setLightActive(light: *mut mjrfLight, active: mjtBool);
+}
+unsafe extern "C" {
+    pub fn mjrf_setLightCastShadow(light: *mut mjrfLight, enabled: mjtBool);
+}
+unsafe extern "C" {
+    pub fn mjrf_setLightColor(light: *mut mjrfLight, color: *const [f32; 3usize]);
+}
+unsafe extern "C" {
+    pub fn mjrf_setLightIntensity(light: *mut mjrfLight, intensity: f32);
+}
+unsafe extern "C" {
+    pub fn mjrf_setLightRange(light: *mut mjrfLight, range: f32);
+}
+unsafe extern "C" {
+    pub fn mjrf_setLightCutoff(light: *mut mjrfLight, cutoff: f32);
+}
+unsafe extern "C" {
+    pub fn mjrf_setLightSoftness(light: *mut mjrfLight, softness: f32);
+}
+unsafe extern "C" {
+    pub fn mjrf_setLightBulbRadius(light: *mut mjrfLight, radius: f32);
+}
+unsafe extern "C" {
+    pub fn mjrf_setLightShadowMapSize(light: *mut mjrfLight, map_size: ::std::os::raw::c_int);
+}
+unsafe extern "C" {
+    pub fn mjrf_setLightPose(
+        light: *mut mjrfLight,
+        position: *const [f32; 3usize],
+        direction: *const [f32; 3usize],
+    );
+}
+unsafe extern "C" {
+    pub fn mjrf_getLightType(light: *const mjrfLight) -> ::std::os::raw::c_int;
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfMaterial_ {
+    pub(crate) color: [f32; 4usize],
+    pub(crate) segmentation_id: i32,
+    pub(crate) island_id: i32,
+    pub(crate) sleep_state: ::std::os::raw::c_int,
+    pub(crate) uv_scale: [f32; 3usize],
+    pub(crate) uv_offset: [f32; 3usize],
+    pub(crate) scissor: [f32; 4usize],
+    pub(crate) metallic: f32,
+    pub(crate) roughness: f32,
+    pub(crate) specular: f32,
+    pub(crate) glossiness: f32,
+    pub(crate) emissive: f32,
+    pub(crate) reflectance: f32,
+    pub(crate) decor: mjtBool,
+    pub(crate) selected: mjtBool,
+    pub(crate) color_texture: *const mjrfTexture,
+    pub(crate) opacity_texture: *const mjrfTexture,
+    pub(crate) normal_texture: *const mjrfTexture,
+    pub(crate) metallic_texture: *const mjrfTexture,
+    pub(crate) roughness_texture: *const mjrfTexture,
+    pub(crate) occlusion_texture: *const mjrfTexture,
+    pub(crate) orm_texture: *const mjrfTexture,
+    pub(crate) emissive_texture: *const mjrfTexture,
+    pub(crate) reflection_texture: *const mjrfTexture,
+    pub(crate) reflection_normal: [f32; 3usize],
+    pub(crate) reflection_view_proj: [f32; 16usize],
+    pub(crate) haze_ratio: f32,
+}
+pub type mjrfMaterial = mjrfMaterial_;
+unsafe extern "C" {
+    pub fn mjrf_defaultMaterial(material: *mut mjrfMaterial);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfRenderableParams_ {
+    pub cast_shadow: mjtBool,
+    pub receive_shadow: mjtBool,
+    pub blend_order: u16,
+}
+pub type mjrfRenderableParams = mjrfRenderableParams_;
+unsafe extern "C" {
+    pub fn mjrf_defaultRenderableParams(params: *mut mjrfRenderableParams);
+}
+unsafe extern "C" {
+    pub fn mjrf_createRenderable(
+        ctx: *mut mjrfContext,
+        params: *const mjrfRenderableParams,
+    ) -> *mut mjrfRenderable;
+}
+unsafe extern "C" {
+    pub fn mjrf_destroyRenderable(renderable: *mut mjrfRenderable);
+}
+unsafe extern "C" {
+    pub fn mjrf_setRenderableMesh(
+        renderable: *mut mjrfRenderable,
+        mesh: *const mjrfMesh,
+        elem_offset: ::std::os::raw::c_int,
+        elem_count: ::std::os::raw::c_int,
+    );
+}
+unsafe extern "C" {
+    pub fn mjrf_setRenderableGeomMesh(
+        renderable: *mut mjrfRenderable,
+        type_: ::std::os::raw::c_int,
+        nstack: ::std::os::raw::c_int,
+        nslice: ::std::os::raw::c_int,
+        nquad: ::std::os::raw::c_int,
+    );
+}
+unsafe extern "C" {
+    pub fn mjrf_setRenderableMaterial(
+        renderable: *mut mjrfRenderable,
+        material: *const mjrfMaterial,
+    );
+}
+unsafe extern "C" {
+    pub fn mjrf_getRenderableMaterial(renderable: *mut mjrfRenderable, material: *mut mjrfMaterial);
+}
+unsafe extern "C" {
+    pub fn mjrf_setRenderablePose(
+        renderable: *mut mjrfRenderable,
+        position: *const [f32; 3usize],
+        rotation: *const [f32; 9usize],
+    );
+}
+unsafe extern "C" {
+    pub fn mjrf_setRenderableSize(renderable: *mut mjrfRenderable, size: *const [f32; 3usize]);
+}
+unsafe extern "C" {
+    pub fn mjrf_setRenderableCastShadow(renderable: *mut mjrfRenderable, enabled: mjtBool);
+}
+#[repr(C)]
+#[derive(Debug, Clone)]
+pub struct mjrfRenderTargetConfig_ {
+    pub width: ::std::os::raw::c_int,
+    pub height: ::std::os::raw::c_int,
+    pub color_format: ::std::os::raw::c_int,
+    pub depth_format: ::std::os::raw::c_int,
+}
+pub type mjrfRenderTargetConfig = mjrfRenderTargetConfig_;
+unsafe extern "C" {
+    pub fn mjrf_defaultRenderTargetConfig(config: *mut mjrfRenderTargetConfig);
+}
+unsafe extern "C" {
+    pub fn mjrf_createRenderTarget(
+        ctx: *mut mjrfContext,
+        config: *const mjrfRenderTargetConfig,
+    ) -> *mut mjrfRenderTarget;
+}
+unsafe extern "C" {
+    pub fn mjrf_destroyRenderTarget(render_target: *mut mjrfRenderTarget);
+}
+unsafe extern "C" {
+    pub fn mjrf_resizeRenderTarget(
+        render_target: *mut mjrfRenderTarget,
+        width: ::std::os::raw::c_int,
+        height: ::std::os::raw::c_int,
+    );
+}
 
 /* Some enums contain extra variants that can be used in some specific context but would cause
 unsafety, undefined-behavior or out-of-bound reads if used incorrectly.

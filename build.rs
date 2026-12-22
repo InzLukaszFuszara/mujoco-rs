@@ -110,8 +110,10 @@ mod build_dependencies {
         // Generate bindings
         let bindings_mujoco = bindgen::Builder::default()
             .header(include_dir_mujoco.join("mujoco.h").to_str().unwrap())
-            // mujoco.h does not include the batch functions.
+            // mujoco.h does not include the headers below.
             .header(include_dir_mujoco.join("mjbatch.h").to_str().unwrap())
+            // The functions of the separate mujoco_filament library.
+            .header(include_dir_mujoco.join("mjrfilament.h").to_str().unwrap())
             .clang_arg(format!("-I{}", include_dir_mujoco.display()))
             .clang_arg(format!("-I{}", include_dir_mujoco.parent().unwrap().display()))
             .allowlist_item("mj.*")
@@ -298,6 +300,10 @@ fn main() {
 
     /* Static linking */
     if let Some(path) = mujoco_static_link_dir {
+        if cfg!(feature = "filament") {
+            panic!("the 'filament' Cargo feature requires dynamic linking; unset {MUJOCO_STATIC_LIB_PATH_VAR}.");
+        }
+
         let path_lib_dir = PathBuf::from(path);
         let path_lib_dir_display = path_lib_dir.display();
 
@@ -571,6 +577,11 @@ fn main() {
             println!("cargo::rustc-link-lib=mujoco");
             enable_dllimport(&target_os);
         }
+    }
+
+    // Every branch above that supports the feature has already set the search path.
+    if cfg!(feature = "filament") {
+        println!("cargo::rustc-link-lib=dylib=mujoco_filament");
     }
 
     #[cfg(feature = "ffi-regenerate")]
