@@ -40,7 +40,7 @@ Write one line for each step: `CATEGORY number name: what the screenshot shows`.
 
 ## Last report
 
-MuJoCo 4.2.0, MuJoCo-rs 8.0.0, software OpenGL, example `rust_viewer`.
+MuJoCo 4.2.0, MuJoCo-rs 8.1.0, software OpenGL, example `rust_viewer`.
 
 ```text
 INFO 00 start: the trampoline, the ball, the side panel and the custom window are visible.
@@ -75,5 +75,8 @@ INFO 27 reset: the ball is back at its start height.
 
 The three categories had 22 INFO, 6 WARNING and 0 ERROR lines.
 
-The first run found one ERROR: the example model did not load. MuJoCo 4.2 does not accept `<edge damping>`
+The script waits 0.15 s after each event. With 0.05 s, some mouse events were lost, in the 8.0.0
+viewer too.
+
+The first run for 8.0.0 found one ERROR: the example model did not load. MuJoCo 4.2 does not accept `<edge damping>`
 with the `discrete` integrator. The example now uses `<elasticity damping>`.

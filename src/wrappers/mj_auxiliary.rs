@@ -58,6 +58,18 @@ pub type MjfCollision = mjfCollision;
 /// Resource provider callbacks and opaque provider data.
 pub type MjpResourceProvider = mjpResourceProvider;
 
+/// Wraps [`mjp_defaultProvider`].
+impl Default for MjpResourceProvider {
+    fn default() -> Self {
+        let mut provider = MaybeUninit::uninit();
+        // SAFETY: mjp_defaultProvider initializes all fields.
+        unsafe {
+            mjp_defaultProvider(provider.as_mut_ptr());
+            provider.assume_init()
+        }
+    }
+}
+
 /***********************************************************************************************************************
 ** MjLROpt
 ***********************************************************************************************************************/
@@ -187,6 +199,48 @@ impl MjVfs {
             Self::handle_remove_result(
                 mj_deleteFileVFS(self.ffi_mut(), c_filename.as_ptr())
             )
+        }
+    }
+
+    /// Mounts `provider`, which then handles the file operations under `path`.
+    /// Wraps [`mj_mountVFS`].
+    ///
+    /// # Safety
+    /// - `provider` must stay alive and unmoved until [`MjVfs::unmount`] or until this VFS drops.
+    /// - The strings and the callbacks of `provider` must be valid, and each callback must follow
+    ///   the contract that MuJoCo documents for it.
+    ///
+    /// # Errors
+    /// - [`MjVfsError::InvalidUtf8Path`] if `path` contains invalid UTF-8.
+    /// - [`MjVfsError::AlreadyExists`] if the VFS already holds `path`.
+    /// - [`MjVfsError::Unknown`] if MuJoCo rejects the provider.
+    ///
+    /// # Panics
+    /// When the `path` contains interior `\0` characters.
+    pub unsafe fn mount<T: AsRef<Path>>(&mut self, path: T, provider: &MjpResourceProvider) -> Result<(), MjVfsError> {
+        let c_path = CString::new(path.as_ref().to_str().ok_or(MjVfsError::InvalidUtf8Path)?).unwrap();
+        // SAFETY: the VFS and the path are valid; the caller keeps the provider alive.
+        match unsafe { mj_mountVFS(self.ffi_mut(), c_path.as_ptr(), provider) } {
+            0 => Ok(()),
+            2 => Err(MjVfsError::AlreadyExists),
+            code => Err(MjVfsError::Unknown(code)),
+        }
+    }
+
+    /// Unmounts the provider at `path`. Wraps [`mj_unmountVFS`].
+    ///
+    /// # Errors
+    /// - [`MjVfsError::InvalidUtf8Path`] if `path` contains invalid UTF-8.
+    /// - [`MjVfsError::NotFound`] if nothing is mounted at `path`.
+    ///
+    /// # Panics
+    /// When the `path` contains interior `\0` characters.
+    pub fn unmount<T: AsRef<Path>>(&mut self, path: T) -> Result<(), MjVfsError> {
+        let c_path = CString::new(path.as_ref().to_str().ok_or(MjVfsError::InvalidUtf8Path)?).unwrap();
+        // SAFETY: the VFS and the path are valid.
+        match unsafe { mj_unmountVFS(self.ffi_mut(), c_path.as_ptr()) } {
+            0 => Ok(()),
+            _ => Err(MjVfsError::NotFound),
         }
     }
 

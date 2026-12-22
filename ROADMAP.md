@@ -20,7 +20,7 @@ The 7.0.0 row includes 12 functions that need no wrapper. Rust owns the memory t
 
 ## Milestones
 
-### M1: 8.0.0, MuJoCo 4.2 base (this release)
+### M1: 8.0.0, MuJoCo 4.2 base
 
 - [x] Regenerate the FFI bindings from the MuJoCo 4.2.0 headers.
 - [x] Expose each new model, data and specification field.
@@ -29,12 +29,12 @@ The 7.0.0 row includes 12 functions that need no wrapper. Rust owns the memory t
 
 Done when: the unit tests pass, and each struct field has an accessor.
 
-### M2: 8.1.0, visualization, plugins and tools
+### M2: 8.1.0, visualization, plugins and tools (this release)
 
-- [ ] Wrap the remaining `mjv_*` and `mjr_*` functions.
-- [ ] Wrap the remaining `mjs_*` utilities, and `mj_copyBack` and `mj_recompile`.
-- [ ] Wrap the plugin, resource, decoder and encoder registries (`mjp_*`, `mju_*Resource`).
-- [ ] Wrap the global callbacks (`mjcb_*`) and the string tables.
+- [x] Wrap the remaining `mjv_*` and `mjr_*` functions.
+- [x] Wrap the remaining `mjs_*` utilities, and `mj_copyBack` and `mj_recompile`.
+- [x] Wrap the plugin, resource, decoder and encoder registries (`mjp_*`, `mju_*Resource`).
+- [x] Wrap the global callbacks (`mjcb_*`) and the string tables.
 
 Done when: `mujoco.h` has no function with the status `planned`, except the UI functions.
 
@@ -67,33 +67,33 @@ Done when: no function has the status `planned`.
 |---|---|---|---|
 | `mju_user_malloc` | not needed (Rust owns the memory) | - | n/a |
 | `mju_user_free` | not needed (Rust owns the memory) | - | n/a |
-| `mju_user_error` | `mju_user_error` | 8.1.0 | planned |
-| `mju_user_warning` | `mju_user_warning` | 8.1.0 | planned |
-| `mjcb_passive` | `set_callback_passive` | 8.1.0 | planned |
-| `mjcb_control` | `set_callback_control` | 8.1.0 | planned |
-| `mjcb_contactfilter` | `set_callback_contactfilter` | 8.1.0 | planned |
-| `mjcb_sensor` | `set_callback_sensor` | 8.1.0 | planned |
-| `mjcb_time` | `set_callback_time` | 8.1.0 | planned |
-| `mjcb_act_dyn` | `set_callback_act_dyn` | 8.1.0 | planned |
-| `mjcb_act_gain` | `set_callback_act_gain` | 8.1.0 | planned |
-| `mjcb_act_bias` | `set_callback_act_bias` | 8.1.0 | planned |
-| `mjCOLLISIONFUNC` | `collisionfunc` | 8.1.0 | planned |
-| `mjDISABLESTRING` | `disablestring` | 8.1.0 | planned |
-| `mjENABLESTRING` | `enablestring` | 8.1.0 | planned |
-| `mjTIMERSTRING` | `timerstring` | 8.1.0 | planned |
-| `mjLABELSTRING` | `labelstring` | 8.1.0 | planned |
-| `mjFRAMESTRING` | `framestring` | 8.1.0 | planned |
-| `mjVISSTRING` | `visstring` | 8.1.0 | planned |
-| `mjRNDSTRING` | `rndstring` | 8.1.0 | planned |
-| `mjTOPICSTRING` | `topicstring` | 8.1.0 | planned |
+| `mju_user_error` | `set_log_handler` | 8.1.0 | done |
+| `mju_user_warning` | `set_log_handler` | 8.1.0 | done |
+| `mjcb_passive` | `set_callback_passive` | 8.1.0 | done |
+| `mjcb_control` | `set_callback_control` | 8.1.0 | done |
+| `mjcb_contactfilter` | `set_callback_contactfilter` | 8.1.0 | done |
+| `mjcb_sensor` | `set_callback_sensor` | 8.1.0 | done |
+| `mjcb_time` | `set_callback_time` | 8.1.0 | done |
+| `mjcb_act_dyn` | `set_callback_act_dyn` | 8.1.0 | done |
+| `mjcb_act_gain` | `set_callback_act_gain` | 8.1.0 | done |
+| `mjcb_act_bias` | `set_callback_act_bias` | 8.1.0 | done |
+| `mjCOLLISIONFUNC` | `set_collision_function` | 8.1.0 | done |
+| `mjDISABLESTRING` | `disable_names` | 8.1.0 | done |
+| `mjENABLESTRING` | `enable_names` | 8.1.0 | done |
+| `mjTIMERSTRING` | `timer_names` | 8.1.0 | done |
+| `mjLABELSTRING` | `label_names` | 8.1.0 | done |
+| `mjFRAMESTRING` | `frame_names` | 8.1.0 | done |
+| `mjVISSTRING` | `visualization_flags` | 8.1.0 | done |
+| `mjRNDSTRING` | `rendering_flags` | 8.1.0 | done |
+| `mjTOPICSTRING` | `topic_names` | 8.1.0 | done |
 
 ### `mujoco.h`: Virtual file system
 
 | MuJoCo 4.2 | MuJoCo-rs | Version | Status |
 |---|---|---|---|
 | `mj_defaultVFS` | `MjVfs::new` | 7.0.0 | done |
-| `mj_mountVFS` | `MjVfs::mount` | 8.1.0 | planned |
-| `mj_unmountVFS` | `MjVfs::unmount` | 8.1.0 | planned |
+| `mj_mountVFS` | `MjVfs::mount` | 8.1.0 | done |
+| `mj_unmountVFS` | `MjVfs::unmount` | 8.1.0 | done |
 | `mj_addFileVFS` | `MjVfs::add_file` | 7.0.0 | done |
 | `mj_addBufferVFS` | `MjVfs::add_from_buffer` | 7.0.0 | done |
 | `mj_deleteFileVFS` | `MjVfs::delete_file` | 7.0.0 | done |
@@ -121,15 +121,15 @@ Done when: no function has the status `planned`.
 | `mj_parse` | `MjSpec::from_parse` | 7.0.0 | done |
 | `mj_encode` | `MjSpec::encode` | 7.0.0 | done |
 | `mj_compile` | `MjSpec::compile` | 7.0.0 | done |
-| `mj_copyBack` | `MjSpec::copy_back` | 8.1.0 | planned |
-| `mj_recompile` | `MjSpec::recompile` | 8.1.0 | planned |
+| `mj_copyBack` | `MjSpec::copy_back` | 8.1.0 | done |
+| `mj_recompile` | `MjSpec::recompile` | 8.1.0 | done |
 | `mj_loadTexture` | `MjModel::load_texture` | 7.0.0 | done |
 | `mj_embedAssets` | `MjModel::to_embed_assets` | 7.0.0 | done |
 | `mj_saveLastXML` | `MjModel::save_last_xml` | 7.0.0 | done |
-| `mj_freeLastXML` | `free_last_xml` | 8.1.0 | planned |
+| `mj_freeLastXML` | `free_last_xml` | 8.1.0 | done |
 | `mj_saveXMLString` | `MjSpec::save_xml_string` | 7.0.0 | done |
 | `mj_saveXML` | `MjSpec::save_xml` | 7.0.0 | done |
-| `mju_getXMLDependencies` | `mju_xml_dependencies` | 8.1.0 | planned |
+| `mju_getXMLDependencies` | `xml_dependencies` | 8.1.0 | done |
 
 ### `mujoco.h`: Main simulation
 
@@ -148,7 +148,7 @@ Done when: no function has the status `planned`.
 | MuJoCo 4.2 | MuJoCo-rs | Version | Status |
 |---|---|---|---|
 | `mj_defaultLROpt` | `MjLROpt::default` | 7.0.0 | done |
-| `mj_defaultSolRefImp` | `default_sol_ref_imp` | 8.1.0 | planned |
+| `mj_defaultSolRefImp` | `default_sol_ref_imp` | 8.1.0 | done |
 | `mj_defaultOption` | `MjOption::default` | 7.0.0 | done |
 | `mj_defaultVisual` | `MjVisual::default` | 7.0.0 | done |
 | `mj_copyModel` | `MjModel::clone` | 7.0.0 | done |
@@ -170,7 +170,7 @@ Done when: no function has the status `planned`.
 | `mj_stackAllocNum` | not needed (Rust owns the memory) | - | n/a |
 | `mj_stackAllocInt` | not needed (Rust owns the memory) | - | n/a |
 | `mj_deleteData` | MjData::drop (automatic) | 7.0.0 | done |
-| `mj_resetCallbacks` | `reset_callbacks` | 8.1.0 | planned |
+| `mj_resetCallbacks` | `reset_callbacks` | 8.1.0 | done |
 | `mj_setConst` | `MjData::set_const` | 7.0.0 | done |
 | `mj_setLengthRange` | `MjData::set_length_range` | 8.0.0 | done |
 | `mj_makeSpec` | `MjSpec::new` | 7.0.0 | done |
@@ -187,11 +187,11 @@ Done when: no function has the status `planned`.
 | `mj_printModel` | `MjModel::print` | 7.0.0 | done |
 | `mj_printFormattedData` | `MjData::print_formatted` | 7.0.0 | done |
 | `mj_printData` | `MjData::print` | 7.0.0 | done |
-| `mju_printMat` | `mju_print_mat` | 8.1.0 | planned |
-| `mju_printMatSparse` | `mju_print_mat_sparse` | 8.1.0 | planned |
-| `mj_printSchema` | `print_schema` | 8.1.0 | planned |
-| `mj_printScene` | `print_scene` | 8.1.0 | planned |
-| `mj_printFormattedScene` | `print_formatted_scene` | 8.1.0 | planned |
+| `mju_printMat` | `mju_print_mat` | 8.1.0 | done |
+| `mju_printMatSparse` | `mju_print_mat_sparse` | 8.1.0 | done |
+| `mj_printSchema` | `xml_schema` | 8.1.0 | done |
+| `mj_printScene` | `MjvScene::print` | 8.1.0 | done |
+| `mj_printFormattedScene` | `MjvScene::print_formatted` | 8.1.0 | done |
 
 ### `mujoco.h`: Components
 
@@ -320,20 +320,20 @@ Done when: no function has the status `planned`.
 | `mjv_defaultCamera` | `MjvCamera::default` | 7.0.0 | done |
 | `mjv_defaultFreeCamera` | `MjvCamera::new_free` | 7.0.0 | done |
 | `mjv_defaultPerturb` | `MjvPerturb::default` | 7.0.0 | done |
-| `mjv_room2model` | `MjvScene::room2model` | 8.1.0 | planned |
-| `mjv_model2room` | `MjvScene::model2room` | 8.1.0 | planned |
-| `mjv_cameraInModel` | `MjvScene::camera_in_model` | 8.1.0 | planned |
-| `mjv_cameraInRoom` | `MjvScene::camera_in_room` | 8.1.0 | planned |
-| `mjv_frustumHeight` | `MjvScene::frustum_height` | 8.1.0 | planned |
-| `mjv_alignToCamera` | `MjvScene::align_to_camera` | 8.1.0 | planned |
+| `mjv_room2model` | `MjvScene::room_to_model` | 8.1.0 | done |
+| `mjv_model2room` | `MjvScene::model_to_room` | 8.1.0 | done |
+| `mjv_cameraInModel` | `MjvScene::camera_in_model` | 8.1.0 | done |
+| `mjv_cameraInRoom` | `MjvScene::camera_in_room` | 8.1.0 | done |
+| `mjv_frustumHeight` | `MjvScene::frustum_height` | 8.1.0 | done |
+| `mjv_alignToCamera` | `align_to_camera` | 8.1.0 | done |
 | `mjv_moveCamera` | `MjvCamera::move_` | 7.0.0 | done |
 | `mjv_movePerturb` | `MjvPerturb::move_` | 7.0.0 | done |
-| `mjv_moveModel` | `MjvScene::move_model` | 8.1.0 | planned |
+| `mjv_moveModel` | `MjvScene::move_model` | 8.1.0 | done |
 | `mjv_initPerturb` | `MjvPerturb::start` | 7.0.0 | done |
 | `mjv_applyPerturbPose` | `MjvPerturb::apply` | 7.0.0 | done |
 | `mjv_applyPerturbForce` | `MjvPerturb::apply` | 7.0.0 | done |
 | `mjv_averageCamera` | `MjvGLCamera::average_camera` | 7.0.0 | done |
-| `mjv_camera2GLCamera` | `MjvGLCamera::from_camera` | 8.1.0 | planned |
+| `mjv_camera2GLCamera` | `MjvCamera::to_gl_camera` | 8.1.0 | done |
 | `mjv_select` | `MjvScene::find_selection` | 7.0.0 | done |
 
 ### `mujoco.h`: Visualization
@@ -348,11 +348,11 @@ Done when: no function has the status `planned`.
 | `mjv_makeScene` | `MjvScene::new` | 7.0.0 | done |
 | `mjv_freeScene` | MjvScene::drop (automatic) | 7.0.0 | done |
 | `mjv_updateScene` | `MjvScene::update_with_catmask` | 7.0.0 | done |
-| `mjv_copyModel` | `MjvScene::copy_model` | 8.1.0 | planned |
-| `mjv_addGeoms` | `MjvScene::add_geoms` | 8.1.0 | planned |
-| `mjv_makeLights` | `MjvScene::make_lights` | 8.1.0 | planned |
-| `mjv_updateCamera` | `MjvScene::update_camera` | 8.1.0 | planned |
-| `mjv_updateSkin` | `MjvScene::update_skin` | 8.1.0 | planned |
+| `mjv_copyModel` | `MjModel::copy_visual_to` | 8.1.0 | done |
+| `mjv_addGeoms` | `MjvScene::add_geoms` | 8.1.0 | done |
+| `mjv_makeLights` | `MjvScene::make_lights` | 8.1.0 | done |
+| `mjv_updateCamera` | `MjvScene::update_camera` | 8.1.0 | done |
+| `mjv_updateSkin` | `MjvScene::update_skin` | 8.1.0 | done |
 | `mjv_cameraFrame` | `MjvCamera::frame` | 7.0.0 | done |
 | `mjv_cameraFrustum` | `MjvCamera::frustum` | 7.0.0 | done |
 
@@ -361,8 +361,8 @@ Done when: no function has the status `planned`.
 | MuJoCo 4.2 | MuJoCo-rs | Version | Status |
 |---|---|---|---|
 | `mjr_defaultContext` | `MjrContext::new` | 7.0.0 | done |
-| `mjr_defaultRendererInfo` | `MjrContext::default_renderer_info` | 8.1.0 | planned |
-| `mjr_getRendererInfo` | `MjrContext::renderer_info` | 8.1.0 | planned |
+| `mjr_defaultRendererInfo` | `MjrRendererInfo::default` | 8.1.0 | done |
+| `mjr_getRendererInfo` | `MjrRendererInfo::active` | 8.1.0 | done |
 | `mjr_makeContext` | `MjrContext::new` | 7.0.0 | done |
 | `mjr_changeFont` | `MjrContext::change_font` | 7.0.0 | done |
 | `mjr_addAux` | `MjrContext::add_aux` | 7.0.0 | done |
@@ -374,20 +374,20 @@ Done when: no function has the status `planned`.
 | `mjr_restoreBuffer` | `MjrContext::restore_buffer` | 7.0.0 | done |
 | `mjr_setBuffer` | `MjrContext::set_buffer` | 7.0.0 | done |
 | `mjr_readPixels` | `MjrContext::read_pixels` | 7.0.0 | done |
-| `mjr_drawPixels` | `MjrContext::draw_pixels` | 8.1.0 | planned |
-| `mjr_blitBuffer` | `MjrContext::blit_buffer` | 8.1.0 | planned |
+| `mjr_drawPixels` | `MjrContext::draw_pixels` | 8.1.0 | done |
+| `mjr_blitBuffer` | `MjrContext::blit_buffer` | 8.1.0 | done |
 | `mjr_setAux` | `MjrContext::set_aux` | 7.0.0 | done |
-| `mjr_blitAux` | `MjrContext::blit_aux` | 8.1.0 | planned |
-| `mjr_text` | `MjrContext::text` | 8.1.0 | planned |
+| `mjr_blitAux` | `MjrContext::blit_aux` | 8.1.0 | done |
+| `mjr_text` | `MjrContext::text` | 8.1.0 | done |
 | `mjr_overlay` | `MjrContext::overlay` | 7.0.0 | done |
-| `mjr_maxViewport` | `MjrContext::max_viewport` | 8.1.0 | planned |
-| `mjr_rectangle` | `MjrContext::rectangle` | 8.1.0 | planned |
-| `mjr_label` | `MjrContext::label` | 8.1.0 | planned |
+| `mjr_maxViewport` | `MjrContext::max_viewport` | 8.1.0 | done |
+| `mjr_rectangle` | `MjrContext::rectangle` | 8.1.0 | done |
+| `mjr_label` | `MjrContext::label` | 8.1.0 | done |
 | `mjr_figure` | `MjvFigure::draw` | 7.0.0 | done |
 | `mjr_render` | `MjvScene::render` | 7.0.0 | done |
-| `mjr_finish` | `MjrContext::finish` | 8.1.0 | planned |
-| `mjr_getError` | `MjrContext::error` | 8.1.0 | planned |
-| `mjr_findRect` | `MjrContext::find_rect` | 8.1.0 | planned |
+| `mjr_finish` | `MjrContext::finish` | 8.1.0 | done |
+| `mjr_getError` | `MjrContext::gl_error` | 8.1.0 | done |
+| `mjr_findRect` | `find_rect` | 8.1.0 | done |
 
 ### `mujoco.h`: UI framework
 
@@ -408,7 +408,7 @@ Done when: no function has the status `planned`.
 |---|---|---|---|
 | `mju_error` | `log_error` | 7.0.0 | done |
 | `mju_warning` | `log_warning` | 7.0.0 | done |
-| `mju_clearHandlers` | `mju_clear_handlers` | 8.1.0 | planned |
+| `mju_clearHandlers` | `clear_handlers` | 8.1.0 | done |
 | `mju_setLogHandler` | `install_logging_hook` | 7.0.0 | done |
 | `mju_getLogConfig` | `log_config` | 7.0.0 | done |
 | `mju_setLogConfig` | `set_log_config` | 7.0.0 | done |
@@ -416,11 +416,11 @@ Done when: no function has the status `planned`.
 | `mju_message` | `log_message` | 7.0.0 | done |
 | `mju_malloc` | not needed (Rust owns the memory) | - | n/a |
 | `mju_free` | internal (save and texture buffers) | 7.0.0 | done |
-| `mj_warning` | `warning` | 8.1.0 | planned |
-| `mju_writeLog` | `mju_write_log` | 8.1.0 | planned |
+| `mj_warning` | `MjData::warn` | 8.1.0 | done |
+| `mju_writeLog` | `write_log` | 8.1.0 | done |
 | `mjs_getError` | `MjEditError` | 7.0.0 | done |
 | `mjs_getTimer` | `MjSpec::timer` | 7.0.0 | done |
-| `mjs_isWarning` | `MjSpec::is_warning` | 8.1.0 | planned |
+| `mjs_isWarning` | `MjSpec::num_warnings` | 8.1.0 | done |
 | `mjs_numWarnings` | `MjSpec::num_warnings` | 7.0.0 | done |
 | `mjs_getWarning` | `MjSpec::warning` | 7.0.0 | done |
 
@@ -564,9 +564,9 @@ Done when: no function has the status `planned`.
 
 | MuJoCo 4.2 | MuJoCo-rs | Version | Status |
 |---|---|---|---|
-| `mjc_getSDF` | `MjSdf::parent_sdf` | 8.1.0 | planned |
-| `mjc_distance` | `MjSdf::distance` | 8.1.0 | planned |
-| `mjc_gradient` | `MjSdf::gradient` | 8.1.0 | planned |
+| `mjc_getSDF` | `MjSdf::new` | 8.1.0 | done |
+| `mjc_distance` | `MjSdf::distance` | 8.1.0 | done |
+| `mjc_gradient` | `MjSdf::gradient` | 8.1.0 | done |
 
 ### `mujoco.h`: Derivatives
 
@@ -581,37 +581,37 @@ Done when: no function has the status `planned`.
 
 | MuJoCo 4.2 | MuJoCo-rs | Version | Status |
 |---|---|---|---|
-| `mjp_defaultPlugin` | `default_plugin` | 8.1.0 | planned |
-| `mjp_registerPlugin` | `register_plugin` | 8.1.0 | planned |
-| `mjp_pluginCount` | `plugin_count` | 8.1.0 | planned |
-| `mjp_getPlugin` | `plugin` | 8.1.0 | planned |
-| `mjp_getPluginAtSlot` | `plugin_at_slot` | 8.1.0 | planned |
-| `mjp_defaultProvider` | `default_provider` | 8.1.0 | planned |
-| `mjp_registerProvider` | `register_provider` | 8.1.0 | planned |
-| `mjp_providerCount` | `provider_count` | 8.1.0 | planned |
-| `mjp_findProvider` | `find_provider` | 8.1.0 | planned |
-| `mjp_getProviderAtSlot` | `provider_at_slot` | 8.1.0 | planned |
-| `mjp_registerDecoder` | `register_decoder` | 8.1.0 | planned |
-| `mjp_defaultDecoder` | `default_decoder` | 8.1.0 | planned |
-| `mjp_findDecoder` | `find_decoder` | 8.1.0 | planned |
-| `mjp_registerEncoder` | `register_encoder` | 8.1.0 | planned |
-| `mjp_defaultEncoder` | `default_encoder` | 8.1.0 | planned |
-| `mjp_findEncoder` | `find_encoder` | 8.1.0 | planned |
-| `mjp_registerArchiveProvider` | `register_archive_provider` | 8.1.0 | planned |
-| `mjp_findArchiveProvider` | `find_archive_provider` | 8.1.0 | planned |
-| `mjp_archiveProviderCount` | `archive_provider_count` | 8.1.0 | planned |
+| `mjp_defaultPlugin` | `MjpPlugin::default` | 8.1.0 | done |
+| `mjp_registerPlugin` | `register_plugin` | 8.1.0 | done |
+| `mjp_pluginCount` | `plugin_count` | 8.1.0 | done |
+| `mjp_getPlugin` | `plugin` | 8.1.0 | done |
+| `mjp_getPluginAtSlot` | `plugin_at_slot` | 8.1.0 | done |
+| `mjp_defaultProvider` | `MjpResourceProvider::default` | 8.1.0 | done |
+| `mjp_registerProvider` | `register_provider` | 8.1.0 | done |
+| `mjp_providerCount` | `provider_count` | 8.1.0 | done |
+| `mjp_findProvider` | `find_provider` | 8.1.0 | done |
+| `mjp_getProviderAtSlot` | `provider_at_slot` | 8.1.0 | done |
+| `mjp_registerDecoder` | `register_decoder` | 8.1.0 | done |
+| `mjp_defaultDecoder` | `MjpDecoder::default` | 8.1.0 | done |
+| `mjp_findDecoder` | `find_decoder` | 8.1.0 | done |
+| `mjp_registerEncoder` | `register_encoder` | 8.1.0 | done |
+| `mjp_defaultEncoder` | `MjpEncoder::default` | 8.1.0 | done |
+| `mjp_findEncoder` | `find_encoder` | 8.1.0 | done |
+| `mjp_registerArchiveProvider` | `register_archive_provider` | 8.1.0 | done |
+| `mjp_findArchiveProvider` | `find_archive_provider` | 8.1.0 | done |
+| `mjp_archiveProviderCount` | `archive_provider_count` | 8.1.0 | done |
 
 ### `mujoco.h`: Resources
 
 | MuJoCo 4.2 | MuJoCo-rs | Version | Status |
 |---|---|---|---|
-| `mju_openResource` | `mju_open_resource` | 8.1.0 | planned |
-| `mju_closeResource` | `mju_close_resource` | 8.1.0 | planned |
-| `mju_readResource` | `mju_read_resource` | 8.1.0 | planned |
-| `mju_writeResource` | `mju_write_resource` | 8.1.0 | planned |
-| `mju_getResourceDir` | `mju_resource_dir` | 8.1.0 | planned |
-| `mju_isModifiedResource` | `mju_is_modified_resource` | 8.1.0 | planned |
-| `mju_decodeResource` | `mju_decode_resource` | 8.1.0 | planned |
+| `mju_openResource` | `MjResource::open` | 8.1.0 | done |
+| `mju_closeResource` | `MjResource::drop` | 8.1.0 | done |
+| `mju_readResource` | `MjResource::read` | 8.1.0 | done |
+| `mju_writeResource` | `write_resource` | 8.1.0 | done |
+| `mju_getResourceDir` | `MjResource::directory` | 8.1.0 | done |
+| `mju_isModifiedResource` | `MjResource::compare_timestamp` | 8.1.0 | done |
+| `mju_decodeResource` | `MjResource::decode` | 8.1.0 | done |
 
 ### `mujoco.h`: Threads
 
@@ -689,31 +689,31 @@ Done when: no function has the status `planned`.
 | `mjs_addSkin` | `MjSpec::add_skin` | 7.0.0 | done |
 | `mjs_addTexture` | `MjSpec::add_texture` | 7.0.0 | done |
 | `mjs_addMaterial` | `MjSpec::add_material` | 7.0.0 | done |
-| `mjs_makeMesh` | `MjSpec::make_mesh` | 8.1.0 | planned |
+| `mjs_makeMesh` | `MjsMesh::make_builtin` | 8.1.0 | done |
 
 ### `mujoco.h`: Find and get utilities
 
 | MuJoCo 4.2 | MuJoCo-rs | Version | Status |
 |---|---|---|---|
 | `mjs_getSpec` | internal (owner check) | 7.0.0 | done |
-| `mjs_getOriginSpec` | `MjSpec::origin_spec` | 8.1.0 | planned |
-| `mjs_getCompiler` | `MjSpec::compiler` | 8.1.0 | planned |
-| `mjs_findSpec` | `MjSpec::find_spec` | 8.1.0 | planned |
+| `mjs_getOriginSpec` | `SpecItem::origin_spec` | 8.1.0 | done |
+| `mjs_getCompiler` | `SpecItem::origin_compiler` | 8.1.0 | done |
+| `mjs_findSpec` | `MjSpec::find_spec` | 8.1.0 | done |
 | `mjs_findBody` | `MjSpec::body` | 7.0.0 | done |
 | `mjs_findElement` | MjSpec::geom, MjSpec::joint, ... | 7.0.0 | done |
 | `mjs_findChild` | `MjsBody::child` | 7.0.0 | done |
 | `mjs_getParent` | internal (owner check) | 7.0.0 | done |
-| `mjs_getFrame` | `MjSpec::frame` | 8.1.0 | planned |
+| `mjs_getFrame` | `FrameChild::enclosing_frame` | 8.1.0 | done |
 | `mjs_findFrame` | `MjSpec::frame` | 7.0.0 | done |
 | `mjs_getDefault` | default (all spec items) | 7.0.0 | done |
 | `mjs_findDefault` | `MjSpec::default` | 7.0.0 | done |
-| `mjs_getSpecDefault` | `MjSpec::spec_default` | 8.1.0 | planned |
+| `mjs_getSpecDefault` | `MjSpec::global_default` | 8.1.0 | done |
 | `mjs_getId` | id (all spec items) | 7.0.0 | done |
 | `mjs_firstChild` | MjsBody::geom_iter, ... | 7.0.0 | done |
 | `mjs_nextChild` | MjsBody::geom_iter, ... | 7.0.0 | done |
 | `mjs_firstElement` | MjSpec::geom_iter, ... | 7.0.0 | done |
 | `mjs_nextElement` | MjSpec::geom_iter, ... | 7.0.0 | done |
-| `mjs_getWrapTarget` | `MjSpec::wrap_target` | 8.1.0 | planned |
+| `mjs_getWrapTarget` | `MjsWrap::target` | 8.1.0 | done |
 | `mjs_getWrapSideSite` | `MjsWrap::side_site` | 7.0.0 | done |
 | `mjs_getWrapDivisor` | `MjsWrap::divisor` | 7.0.0 | done |
 | `mjs_getWrapCoef` | `MjsWrap::coef` | 7.0.0 | done |
@@ -733,7 +733,7 @@ Done when: no function has the status `planned`.
 | `mjs_setFloat` | field setters of the spec items | 7.0.0 | done |
 | `mjs_appendFloatVec` | field setters of the spec items | 7.0.0 | done |
 | `mjs_setDouble` | field setters of the spec items | 7.0.0 | done |
-| `mjs_setPluginAttributes` | `MjSpec::set_plugin_attributes` | 8.1.0 | planned |
+| `mjs_setPluginAttributes` | `MjsPlugin::move_attributes_from` | 8.1.0 | done |
 
 ### `mujoco.h`: Attribute getters
 
@@ -745,7 +745,7 @@ Done when: no function has the status `planned`.
 | `mjs_getDouble` | field getters of the spec items | 7.0.0 | done |
 | `mjs_getWrapNum` | `MjsTendon::wrap_num` | 7.0.0 | done |
 | `mjs_getWrap` | `MjsTendon::wrap` | 7.0.0 | done |
-| `mjs_getPluginAttributes` | `MjSpec::plugin_attributes` | 8.1.0 | planned |
+| `mjs_getPluginAttributes` | `MjsPlugin::move_attributes_from` | 8.1.0 | done |
 
 ### `mujoco.h`: Spec utilities
 
@@ -753,17 +753,17 @@ Done when: no function has the status `planned`.
 |---|---|---|---|
 | `mjs_setDefault` | set_default (all spec items) | 7.0.0 | done |
 | `mjs_setFrame` | set_frame (tree items) | 7.0.0 | done |
-| `mjs_resolveOrientation` | `MjSpec::resolve_orientation` | 8.1.0 | planned |
+| `mjs_resolveOrientation` | `MjsOrientation::resolve` | 8.1.0 | done |
 | `mjs_fuseStatic` | `MjSpec::fuse_static` | 7.0.0 | done |
 | `mjs_discardVisual` | `MjSpec::discard_visual` | 7.0.0 | done |
 | `mjs_dedupAssets` | `MjSpec::dedup_assets` | 7.0.0 | done |
 | `mjs_adoptInertial` | `MjsBody::adopt_inertial` | 7.0.0 | done |
-| `mjs_bodyToFrame` | `MjSpec::body_to_frame` | 8.1.0 | planned |
+| `mjs_bodyToFrame` | `MjsBody::convert_to_frame` | 8.1.0 | done |
 | `mjs_setUserValue` | set_user_value (all spec items) | 7.0.0 | done |
 | `mjs_setUserValueWithCleanup` | set_user_value (all spec items) | 7.0.0 | done |
 | `mjs_getUserValue` | user_value (all spec items) | 7.0.0 | done |
 | `mjs_deleteUserValue` | remove_user_value (all spec items) | 7.0.0 | done |
-| `mjs_sensorDim` | `MjSpec::sensor_dim` | 8.1.0 | planned |
+| `mjs_sensorDim` | `MjsSensor::sensor_dim` | 8.1.0 | done |
 
 ### `mujoco.h`: Element initialization
 

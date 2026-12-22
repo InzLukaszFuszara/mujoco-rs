@@ -251,9 +251,18 @@ mod build_dependencies {
 
 
 
+/// Tells the crate to reach the global variables of MuJoCo through the import table, which a
+/// Windows DLL requires. Functions need no such care.
+fn enable_dllimport(target_os: &str) {
+    if target_os == "windows" {
+        println!("cargo::rustc-cfg=mujoco_dllimport");
+    }
+}
+
 fn main() {
     // Setup everything.
     println!("cargo::rerun-if-env-changed=DOCS_RS");
+    println!("cargo::rustc-check-cfg=cfg(mujoco_dllimport)");
     if std::env::var("DOCS_RS").is_ok() {
         return;
     }
@@ -358,6 +367,7 @@ fn main() {
 
         println!("cargo::rustc-link-search={}", path_lib_dir_display);
         println!("cargo::rustc-link-lib=dylib=mujoco");
+        enable_dllimport(&target_os);
     }
 
     /* pkg-config / auto-download fallback */
@@ -557,6 +567,7 @@ fn main() {
 
             println!("cargo::rustc-link-search={}", libdir_path.display());
             println!("cargo::rustc-link-lib=mujoco");
+            enable_dllimport(&target_os);
         }
     }
 

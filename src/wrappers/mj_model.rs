@@ -20,6 +20,7 @@ use std::fmt::{Formatter, Debug, Result as FmtResult};
 use std::ffi::{c_char, CStr, CString, c_int, c_void};
 use std::sync::{OnceLock, Arc};
 use std::ptr::{self, NonNull};
+use std::mem::ManuallyDrop;
 use std::borrow::Cow;
 use std::path::Path;
 use std::fs::File;
@@ -578,6 +579,13 @@ impl MjModel {
     /// Creates a [`MjModel`] from a raw pointer.
     pub(crate) fn from_raw(ptr: *mut mjModel) -> Result<Self, MjModelError> {
         Self::check_raw_model(ptr, &[0], MjModelError::LoadFailed)
+    }
+
+    /// Gives up the ownership of the raw model.
+    pub(crate) fn into_raw(self) -> *mut mjModel {
+        let mut this = ManuallyDrop::new(self);
+        this.layout.take();
+        this.ptr.as_ptr()
     }
 
     /// Saves the last loaded XML to `filename`.
@@ -1479,6 +1487,24 @@ impl MjModel {
     /// their [`MjModelLayout`].
     pub fn is_asset_compatible_with_model(&self, other: &MjModel) -> bool {
         self.layout().is_asset_equal(other.layout())
+    }
+
+    /// Copies the parts of the model that the visualization reads to `destination`.
+    /// Wraps [`mjv_copyModel`].
+    ///
+    /// # Errors
+    /// Returns [`MjModelError::IncompatibleModel`] if `destination` is not compatible with this
+    /// model (see [`MjModel::is_compatible_with_model`]).
+    pub fn copy_visual_to(&self, destination: &mut MjModel) -> Result<(), MjModelError> {
+        if !self.is_compatible_with_model(destination) {
+            return Err(MjModelError::IncompatibleModel {
+                source: Arc::clone(self.layout()),
+                destination: Arc::clone(destination.layout()),
+            });
+        }
+        // SAFETY: both models have the same layout.
+        unsafe { mjv_copyModel(destination.ptr.as_ptr(), self.ffi()) };
+        Ok(())
     }
 
     /// Returns the layout of this model, which the compatibility checks compare.
@@ -4640,5 +4666,18 @@ mod tests {
         assert_ne!(model.tex_pathadr()[0], -1);
 
         std::fs::remove_file(PNG_PATH).unwrap();
+    }
+
+    #[test]
+    fn test_copy_visual_to() {
+        const XML: &str = "<mujoco><worldbody><geom size='.1'/></worldbody></mujoco>";
+        let mut source = MjModel::from_xml_string(XML).unwrap();
+        let mut destination = source.clone();
+        source.geom_rgba_mut()[0] = [0.25, 0.5, 0.75, 1.0];
+        source.copy_visual_to(&mut destination).unwrap();
+        assert_eq!(destination.geom_rgba()[0], [0.25, 0.5, 0.75, 1.0]);
+
+        let mut other = MjModel::from_xml_string("<mujoco/>").unwrap();
+        assert!(matches!(source.copy_visual_to(&mut other), Err(MjModelError::IncompatibleModel { .. })));
     }
 }

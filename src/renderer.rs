@@ -1110,4 +1110,38 @@ mod test {
         let _ = std::fs::remove_file(&path_fast);
         let _ = std::fs::remove_file(&path_high);
     }
+
+    /// Draws a filled rectangle and a label, and reads the pixels back.
+    /// This is only run on Linux due to EGL requirements (winit cannot be used on multiple threads).
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn test_draw_primitives() {
+        let model = MjModel::from_xml_string(MODEL).unwrap();
+        let mut renderer = MjRenderer::builder().build(&model).unwrap();
+        renderer.gl_state.make_current().unwrap();
+        let context = &mut renderer.context;
+        context.offscreen();
+        let area = MjrRectangle::new(0, 0, 7, 8);
+        assert!(context.max_viewport().width >= 8);
+
+        context.rectangle(area, [1.0, 0.0, 0.0, 1.0]);
+        context.finish();
+        let mut rgb = [0; 7 * 8 * 3];
+        context.read_pixels(Some(&mut rgb), None, &area).unwrap();
+        assert!(rgb.chunks(3).all(|pixel| pixel == [255, 0, 0]));
+
+        // An odd width reveals a wrong row alignment.
+        let drawn = std::array::from_fn::<u8, { 7 * 8 * 3 }, _>(|i| (i * 37 % 251) as u8);
+        context.draw_pixels(Some(&drawn), None, &area).unwrap();
+        context.read_pixels(Some(&mut rgb), None, &area).unwrap();
+        assert_eq!(rgb, drawn);
+        assert!(context.draw_pixels(Some(&drawn[1..]), None, &area).is_err());
+        assert!(context.blit_aux(10, area, 0, 0).is_err());
+
+        context.label(area, MjtFont::mjFONT_NORMAL, "x", [0.0, 1.0, 0.0, 1.0], [1.0; 3]);
+        context.text(MjtFont::mjFONT_NORMAL, "text", 0.5, 0.5, [1.0; 3]);
+        context.read_pixels(Some(&mut rgb), None, &area).unwrap();
+        assert_ne!(rgb, drawn);
+        assert_eq!(context.gl_error(), 0);
+    }
 }

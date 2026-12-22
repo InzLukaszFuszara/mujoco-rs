@@ -16,6 +16,9 @@ pub use traits::*;
 mod default;
 pub use default::*;
 
+mod spec_ref;
+pub use spec_ref::*;
+
 use super::mj_model::{
     MjModel, MjtObj, MjtObjBase, MjtGeomBase, MjtJoint, MjtCamLight,
     MjtLightType, MjtSensor, MjtDataType, MjtGain,
@@ -25,6 +28,7 @@ use super::mj_model::{
 };
 use super::mj_auxiliary::{MjVfs, MjVisual, MjStatistic, MjLROpt};
 use super::mj_option::MjOption;
+use super::mj_data::MjData;
 use super::mj_primitive::*;
 use crate::mujoco_c::*;
 
@@ -32,7 +36,7 @@ use crate::getter_setter;
 
 // Re-export with lowercase 'f' to fix method generation
 use crate::mujoco_c::{mjs_addHField as mjs_addHfield, mjs_asHField as mjs_asHfield};
-use crate::util::{assert_mujoco_version, string_from_c, ERROR_BUF_LEN};
+use crate::util::{assert_mujoco_version, checked_c_len, string_from_c, ERROR_BUF_LEN};
 
 /* Validation helpers */
 /// Validates that a `nuser_*` count is at least `-1` (-1 meaning automatic).
@@ -129,6 +133,53 @@ pub struct InTree;
 #[derive(Debug)]
 pub struct InDefault;
 
+/* Free functions about MJCF */
+
+/// Returns the names of the files that the MJCF file at `path` needs, with `path` itself at the
+/// end. Wraps [`mju_getXMLDependencies`].
+///
+/// # Note
+/// MuJoCo reports an error and stops the process when it cannot open the file or one of its
+/// includes.
+///
+/// # Errors
+/// Returns [`MjEditError::InvalidUtf8Path`] if `path` contains invalid UTF-8.
+///
+/// # Panics
+/// When the path contains '\0' characters, a panic occurs.
+pub fn xml_dependencies<T: AsRef<Path>>(path: T) -> Result<Vec<String>, MjEditError> {
+    let c_path = CString::new(path.as_ref().to_str().ok_or(MjEditError::InvalidUtf8Path)?).unwrap();
+    // C offers no constructor for its string vector, so a material of a new spec lends one.
+    let mut spec = MjSpec::new();
+    let names = spec.add_material().ffi().textures;
+    // SAFETY: the vector and the path are valid, and C replaces the contents of the vector.
+    unsafe {
+        mju_getXMLDependencies(c_path.as_ptr(), names);
+        Ok((0..).map_while(|i| read_mjs_vec_string(names, i)).map(str::to_owned).collect())
+    }
+}
+
+/// Returns the MJCF schema as text, or as HTML when `html` is true. `padding` selects `&nbsp;`
+/// over style padding in HTML. Wraps [`mj_printSchema`].
+pub fn xml_schema(html: bool, padding: bool) -> String {
+    let print = |buffer: *mut c_char, size| {
+        // SAFETY: C accepts a null file name, and writes at most `size` bytes to the buffer.
+        unsafe { mj_printSchema(ptr::null(), buffer, size, html.into(), padding.into()) }
+    };
+    let length = print(ptr::null_mut(), 0);
+    let mut buffer = vec![0; length as usize + 1];
+    print(buffer.as_mut_ptr(), length + 1);
+    // SAFETY: the buffer started as zeros and holds one more byte than the text.
+    unsafe { string_from_c(buffer.as_ptr()) }
+}
+
+/// Frees the last loaded XML model, which [`MjModel::save_last_xml`] saves.
+/// Wraps [`mj_freeLastXML`].
+pub fn free_last_xml() {
+    // SAFETY: MuJoCo guards the global spec and accepts repeated calls.
+    unsafe { mj_freeLastXML() }
+}
+
 /******************************
 ** Type aliases
 ******************************/
@@ -163,6 +214,34 @@ impl MjsOrientation {
     /// be specified via the main angle attribute, not through [`MjsOrientation`].
     pub fn switch_quat(&mut self) {
         self.type_ = MjtOrientation::mjORIENTATION_QUAT;
+    }
+
+    /// Converts the orientation to a unit quaternion. `degree` selects degrees over radians, and
+    /// `sequence` holds the axes of the Euler rotations. Returns [`None`] for a
+    /// `mjORIENTATION_QUAT` specifier, which holds no angles of its own.
+    /// Wraps [`mjs_resolveOrientation`].
+    ///
+    /// # Errors
+    /// Returns [`MjEditError::InvalidParameter`] when the angles are degenerate, or when an Euler
+    /// `sequence` is not made of three of the characters `xyzXYZ`.
+    ///
+    /// # Panics
+    /// When the `sequence` contains '\0' characters, a panic occurs.
+    pub fn resolve(&self, degree: bool, sequence: &str) -> Result<Option<[f64; 4]>, MjEditError> {
+        if self.type_ == MjtOrientation::mjORIENTATION_QUAT {
+            return Ok(None);
+        }
+        let c_sequence = CString::new(sequence).unwrap();
+        let mut quaternion = [1.0, 0.0, 0.0, 0.0];
+        // SAFETY: C stops at the first invalid character, which includes the terminator.
+        let error = unsafe {
+            mjs_resolveOrientation(&mut quaternion, degree.into(), c_sequence.as_ptr(), self)
+        };
+        if error.is_null() {
+            return Ok(Some(quaternion));
+        }
+        // SAFETY: a non-null result is a static string.
+        Err(MjEditError::InvalidParameter(unsafe { CStr::from_ptr(error) }.to_string_lossy().into_owned()))
     }
 }
 
@@ -239,7 +318,7 @@ impl fmt::Debug for MjSpec {
 
 impl MjSpec {
     /// Wraps a specification that MuJoCo allocated.
-    fn from_ffi(ffi: NonNull<mjSpec>) -> Self {
+    pub(crate) fn from_ffi(ffi: NonNull<mjSpec>) -> Self {
         Self { ffi }
     }
 
@@ -531,9 +610,98 @@ impl MjSpec {
         result.map_err(|_| MjEditError::CompileFailed(unsafe { read_spec_error(self.ffi.as_ptr()) }))
     }
 
+    /// Copies the real-valued arrays of `model` back to this spec. Wraps [`mj_copyBack`].
+    ///
+    /// # Errors
+    /// Returns [`MjEditError::OperationFailed`] when this spec was not compiled, when it changed
+    /// since the compilation, or when `model` has other sizes.
+    pub fn copy_back(&mut self, model: &MjModel) -> Result<(), MjEditError> {
+        // SAFETY: both pointers are valid, and MuJoCo compares the signature and the sizes.
+        if unsafe { mj_copyBack(self.ffi.as_ptr(), model.ffi()) } != 1 {
+            // SAFETY: the spec is valid.
+            return Err(MjEditError::OperationFailed(unsafe { read_spec_error(self.ffi.as_ptr()) }));
+        }
+        Ok(())
+    }
+
+    /// Compiles the spec again into the model of `data` and returns the data with its simulation
+    /// state preserved. Wraps [`mj_recompile`].
+    ///
+    /// # Safety
+    /// - `data` must use a model that comes from the last compilation of this spec, because
+    ///   MuJoCo reads the state with the addresses that this compilation assigned.
+    /// - The conditions of [`MjSpec::compile`] apply.
+    ///
+    /// # Errors
+    /// Returns [`MjEditError::CompileFailed`] if the model fails to compile. MuJoCo then frees the
+    /// model and the data.
+    pub unsafe fn recompile(&mut self, data: MjData<Box<MjModel>>) -> Result<MjData<Box<MjModel>>, MjEditError> {
+        // SAFETY: the caller upholds the same contract.
+        unsafe { self.recompile_impl(data, None) }
+    }
+
+    /// Same as [`MjSpec::recompile`], but takes assets from `vfs`.
+    ///
+    /// # Safety
+    /// The same as for [`MjSpec::recompile`].
+    ///
+    /// # Errors
+    /// The same as for [`MjSpec::recompile`].
+    pub unsafe fn recompile_with_vfs(&mut self, data: MjData<Box<MjModel>>, vfs: &MjVfs)
+        -> Result<MjData<Box<MjModel>>, MjEditError>
+    {
+        // SAFETY: the caller upholds the same contract.
+        unsafe { self.recompile_impl(data, Some(vfs)) }
+    }
+
+    /// Implementation of [`MjSpec::recompile`] and [`MjSpec::recompile_with_vfs`].
+    ///
+    /// # Safety
+    /// The same as for [`MjSpec::recompile`].
+    unsafe fn recompile_impl(&mut self, data: MjData<Box<MjModel>>, vfs: Option<&MjVfs>)
+        -> Result<MjData<Box<MjModel>>, MjEditError>
+    {
+        let (data, model) = data.into_raw_parts();
+        let model = model.into_raw();
+        // SAFETY: all pointers are valid and uniquely owned here.
+        let result = unsafe {
+            mj_recompile(self.ffi.as_ptr(), vfs.map_or(ptr::null(), |vfs| vfs.ffi()), model, data)
+        };
+        if result != 0 {
+            // SAFETY: the spec is still valid after a failed compilation.
+            return Err(MjEditError::CompileFailed(unsafe { read_spec_error(self.ffi.as_ptr()) }));
+        }
+        // MuJoCo rebuilt both structs in place, so the pointers are non-null.
+        let model = Box::new(MjModel::from_raw(model).unwrap());
+        // SAFETY: MuJoCo rebuilt the data for this model.
+        Ok(unsafe { MjData::from_raw_parts(data, model) })
+    }
+
     /// Return the compiler timers, in seconds, in `mjtCTimer` order.
     pub fn timer(&self) -> &[f64; MjtCTimer::mjNCTIMER as usize] {
         unsafe { &*mjs_getTimer(self.ffi.as_ptr()).cast() }
+    }
+
+    /// Finds an attached or loaded spec (model asset) by its model name. Wraps [`mjs_findSpec`].
+    ///
+    /// # Panics
+    /// When the `name` contains '\0' characters, a panic occurs.
+    pub fn find_spec(&self, name: &str) -> Option<MjSpecRef<'_>> {
+        let c_name = CString::new(name).unwrap();
+        // SAFETY: the found spec belongs to this one and lives as long as the borrow.
+        unsafe { MjSpecRef::from_ffi_ptr(mjs_findSpec(self.ffi.as_ptr(), c_name.as_ptr())) }
+    }
+
+    /// Returns the global default class. Wraps [`mjs_getSpecDefault`].
+    pub fn global_default(&self) -> &MjsDefault {
+        // SAFETY: a spec always holds its global default class.
+        unsafe { MjsDefault::from_ffi_ptr(mjs_getSpecDefault(self.ffi.as_ptr())).unwrap() }
+    }
+
+    /// Returns the global default class mutably. Wraps [`mjs_getSpecDefault`].
+    pub fn global_default_mut(&mut self) -> &mut MjsDefault {
+        // SAFETY: a spec always holds its global default class, and self is uniquely borrowed.
+        unsafe { MjsDefault::from_ffi_ptr_mut(mjs_getSpecDefault(self.ffi.as_ptr())).unwrap() }
     }
 
     /// Get number of warnings accumulated in the spec. Wraps [`mjs_numWarnings`].
@@ -1846,6 +2014,15 @@ impl MjsSensor {
         [ffi, ffi_mut] delay: f64;                    "delay time in seconds.";
     ]);
 
+    /// Returns the number of scalar outputs that the sensor type implies, or
+    /// [`dim`](Self::dim) for a user sensor. Wraps [`mjs_sensorDim`].
+    ///
+    /// The value is 0 for a sensor whose size the compiler computes.
+    pub fn sensor_dim(&self) -> i32 {
+        // SAFETY: the sensor is valid.
+        unsafe { mjs_sensorDim(self.ffi()) }
+    }
+
     userdata_method!(f64);
 
     string_set_get_with! {[&]
@@ -2222,6 +2399,17 @@ impl MjsTendon {
 /***************************
 ** Wrap specification
 ***************************/
+/// Element that a tendon wraps. See [`MjsWrap::target`].
+#[derive(Debug)]
+pub enum MjsWrapTarget<'a> {
+    /// The tendon passes through a site.
+    Site(&'a MjsSite),
+    /// The tendon wraps around a geom.
+    Geom(&'a MjsGeom),
+    /// The tendon has a joint term.
+    Joint(&'a MjsJoint),
+}
+
 mjs_struct!(MjsWrap <= mjsWrap);
 impl MjsWrap {
     getter_setter! {
@@ -2241,6 +2429,22 @@ impl MjsWrap {
     pub fn side_site(&self) -> Option<&MjsSite> {
         let ptr = unsafe { mjs_getWrapSideSite(self.ffi()) };
         unsafe { MjsSite::from_ffi_ptr(ptr) }
+    }
+
+    /// Returns the element that the tendon wraps. Returns [`None`] for a pulley, and when the named
+    /// element is missing from the spec. Wraps [`mjs_getWrapTarget`].
+    pub fn target(&self) -> Option<MjsWrapTarget<'_>> {
+        // SAFETY: the wrap is valid.
+        let element = unsafe { mjs_getWrapTarget(self.ffi()) };
+        // SAFETY: a non-null element is live, and its type selects the matching handle.
+        unsafe {
+            Some(match element.as_ref()?.elemtype {
+                MjtObj::mjOBJ_SITE => MjsWrapTarget::Site(&*MjsSite::from_element_as_ptr_mut(element)),
+                MjtObj::mjOBJ_GEOM => MjsWrapTarget::Geom(&*MjsGeom::from_element_as_ptr_mut(element)),
+                MjtObj::mjOBJ_JOINT => MjsWrapTarget::Joint(&*MjsJoint::from_element_as_ptr_mut(element)),
+                _ => return None
+            })
+        }
     }
 
     /// Return the wrap divisor. For a wrap whose type is not [`MjtWrap::mjWRAP_PULLEY`], MuJoCo
@@ -2348,6 +2552,17 @@ impl MjsPluginReference {
 }
 
 impl MjsPlugin {
+    /// Moves the configuration attributes of `source` to this plugin instance, whose own
+    /// attributes are dropped. Wraps [`mjs_getPluginAttributes`] and [`mjs_setPluginAttributes`].
+    pub fn move_attributes_from(&mut self, source: &mut MjsPlugin) {
+        // SAFETY: both plugins are valid, distinct and uniquely borrowed; C moves the contents of
+        // the attribute map out of the source and leaves the map valid.
+        unsafe {
+            let attributes = mjs_getPluginAttributes(source.ffi());
+            mjs_setPluginAttributes(self.ffi_mut(), attributes.cast_mut());
+        }
+    }
+
     string_set_get_with! {[&]
         name; "instance name.";
         plugin_name; "plugin name.";
@@ -2366,6 +2581,29 @@ impl MjsPlugin {
 ** Mesh specification
 ***************************/
 mjs_struct!(Mesh with SpecObject: MjsMesh<Capability> <= mjsMesh);
+impl MjsMesh {
+    /// Fills the mesh with a built-in shape. The meaning and the number of `params` depend on
+    /// `builtin`. Wraps [`mjs_makeMesh`].
+    ///
+    /// # Errors
+    /// Returns [`MjEditError::InvalidParameter`] when MuJoCo rejects the shape or its parameters.
+    ///
+    /// # Panics
+    /// Panics if `params` has more than [`i32::MAX`] elements.
+    pub fn make_builtin(&mut self, builtin: MjtMeshBuiltin, params: &[f64]) -> Result<(), MjEditError> {
+        // SAFETY: the mesh is valid; C only reads params and checks their number.
+        let result = unsafe {
+            mjs_makeMesh(self.ffi_mut(), builtin, params.as_ptr().cast_mut(), checked_c_len(params.len()))
+        };
+        if result != 0 {
+            // SAFETY: the mesh is a live element of its spec.
+            let message = unsafe { read_spec_error(mjs_getSpec(self.element_pointer())) };
+            return Err(MjEditError::InvalidParameter(message));
+        }
+        Ok(())
+    }
+}
+
 impl<Capability> MjsMesh<Capability> {
     getter_setter! {
         [&] with, get, [
@@ -5209,5 +5447,178 @@ mod tests {
         let mut data = MjData::new(&model);
         data.forward();
         assert!((data.cap_beta()[0] - 0.3 * std::f64::consts::FRAC_PI_2).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_copy_back() {
+        let mut spec = MjSpec::from_xml_string(MODEL).unwrap();
+        let mut model = spec.compile().unwrap();
+        model.geom_rgba_mut()[1] = [0.25, 0.5, 0.75, 1.0];
+        spec.copy_back(&model).unwrap();
+        assert_eq!(spec.geom("green_sphere").unwrap().rgba(), &[0.25, 0.5, 0.75, 1.0]);
+
+        let other = MjModel::from_xml_string("<mujoco/>").unwrap();
+        assert!(matches!(spec.copy_back(&other), Err(MjEditError::OperationFailed(m)) if !m.is_empty()));
+    }
+
+    #[test]
+    fn test_recompile_keeps_state() {
+        let mut spec = MjSpec::from_xml_string(MODEL).unwrap();
+        let mut data = MjData::new(Box::new(spec.compile().unwrap()));
+        data.qpos_mut()[2] = 7.0;
+        data.set_time(3.0);
+
+        let body = spec.world_body_mut().add_body();
+        body.add_joint();
+        body.add_geom().with_size([0.1, 0.0, 0.0]);
+        // SAFETY: the model comes from the last compilation of the spec.
+        let data = unsafe { spec.recompile(data) }.unwrap();
+        assert_eq!((data.model().nq(), data.model().ngeom()), (8, 3));
+        assert_eq!((data.qpos()[2], data.time()), (7.0, 3.0));
+
+        spec.geom_mut("green_sphere").unwrap().with_size([-1.0, 0.0, 0.0]);
+        // SAFETY: as above.
+        let result = unsafe { spec.recompile_with_vfs(data, &MjVfs::new()) };
+        assert!(matches!(result, Err(MjEditError::CompileFailed(m)) if m.contains("size")));
+    }
+
+    #[test]
+    fn test_origin_spec_survives_child() {
+        let mut parent = MjSpec::new();
+        parent.world_body_mut().add_frame().set_name("mount").unwrap();
+        let mut child = MjSpec::from_xml_string(MODEL).unwrap();
+        child.set_modelname("child");
+        child.compiler_mut().set_boundmass(0.125);
+        parent.frame_mut("mount").unwrap().attach_by_deep_copy(child.body_mut("ball").unwrap(), "x_", "").unwrap();
+        drop(child);
+
+        let body = parent.body("x_ball").unwrap();
+        assert_eq!(body.origin_spec().unwrap().modelname(), "child");
+        assert_eq!(body.origin_compiler().unwrap().boundmass(), 0.125);
+        assert_eq!(body.enclosing_frame().unwrap().name(), "mount");
+        assert_eq!(parent.find_spec("child").unwrap().compiler().boundmass(), 0.125);
+        assert!(parent.find_spec("missing").is_none());
+        assert!(parent.world_body().enclosing_frame().is_none());
+    }
+
+    #[test]
+    fn test_global_default() {
+        let mut spec = MjSpec::new();
+        spec.global_default_mut().geom_mut().with_rgba([0.5, 0.0, 0.0, 1.0]);
+        assert_eq!(spec.global_default().geom().rgba()[0], 0.5);
+        assert_eq!(spec.world_body_mut().add_geom().rgba()[0], 0.5);
+    }
+
+    #[test]
+    fn test_convert_body_to_frame() {
+        let mut spec = MjSpec::from_xml_string("<mujoco><worldbody><body name='b' pos='1 0 0'>
+            <geom name='g' size='.1' pos='0 2 0'/></body></worldbody></mujoco>").unwrap();
+        // SAFETY: no handle of the body remains.
+        let position = *unsafe { spec.body_mut("b").unwrap().convert_to_frame() }.unwrap().pos();
+        assert_eq!(position, [1.0, 0.0, 0.0]);
+        let model = spec.compile().unwrap();
+        assert_eq!((model.nbody(), model.geom_pos()[0]), (1, [1.0, 2.0, 0.0]));
+
+        // SAFETY: MuJoCo rejects the world body.
+        let result = unsafe { spec.world_body_mut().convert_to_frame() };
+        assert!(matches!(result, Err(MjEditError::OperationFailed(m)) if m.contains("world body")));
+    }
+
+    #[test]
+    fn test_wrap_target() {
+        let mut spec = MjSpec::from_xml_string("<mujoco><worldbody><site name='s'/>
+            <body><joint name='j'/><geom name='g' size='.1'/></body></worldbody></mujoco>").unwrap();
+        let tendon = spec.add_tendon();
+        tendon.wrap_site("s");
+        tendon.wrap_geom("g", "");
+        tendon.wrap_joint("j", 1.0);
+        tendon.wrap_pulley(2.0);
+        tendon.wrap_site("missing");
+        assert!(matches!(tendon.wrap(0).target(), Some(MjsWrapTarget::Site(x)) if x.name() == "s"));
+        assert!(matches!(tendon.wrap(1).target(), Some(MjsWrapTarget::Geom(x)) if x.name() == "g"));
+        assert!(matches!(tendon.wrap(2).target(), Some(MjsWrapTarget::Joint(x)) if x.name() == "j"));
+        assert!(tendon.wrap(3).target().is_none());
+        assert!(tendon.wrap(4).target().is_none());
+    }
+
+    #[test]
+    fn test_resolve_orientation() {
+        let mut spec = MjSpec::new();
+        let orientation = spec.world_body_mut().add_geom().alt_mut();
+        assert_eq!(orientation.resolve(true, "xyz").unwrap(), None);
+        orientation.set_euler(&[90.0, 0.0, 0.0]);
+        let quaternion = orientation.resolve(true, "xyz").unwrap().unwrap();
+        for (got, expected) in quaternion.iter().zip([0.5f64.sqrt(), 0.5f64.sqrt(), 0.0, 0.0]) {
+            assert!((got - expected).abs() < 1e-12);
+        }
+        for sequence in ["", "xy", "abc"] {
+            assert!(matches!(orientation.resolve(true, sequence), Err(MjEditError::InvalidParameter(_))));
+        }
+    }
+
+    #[test]
+    fn test_make_builtin_mesh() {
+        let mut spec = MjSpec::new();
+        let mesh = spec.add_mesh().with_name("box");
+        assert!(matches!(
+            mesh.make_builtin(MjtMeshBuiltin::mjMESH_BUILTIN_CONE, &[2.0]),
+            Err(MjEditError::InvalidParameter(m)) if m.contains("parameters")
+        ));
+        // A cone with a square base and a square top of the same size is a prism.
+        mesh.make_builtin(MjtMeshBuiltin::mjMESH_BUILTIN_CONE, &[4.0, 1.0]).unwrap();
+        spec.world_body_mut().add_geom().with_type(MjtGeomBase::mjGEOM_MESH).set_meshname("box");
+        assert_eq!(spec.compile().unwrap().mesh_vertnum(), [8]);
+    }
+
+    #[test]
+    fn test_sensor_dim() {
+        let mut spec = MjSpec::new();
+        let sensor = spec.add_sensor().with_type(MjtSensor::mjSENS_FRAMEQUAT);
+        assert_eq!(sensor.sensor_dim(), 4);
+        sensor.set_type(MjtSensor::mjSENS_USER);
+        sensor.set_dim(7);
+        assert_eq!(sensor.sensor_dim(), 7);
+    }
+
+    #[test]
+    fn test_move_plugin_attributes() {
+        use crate::wrappers::mj_plugin::load_all_plugin_libraries;
+        let Ok(library) = std::env::var("MUJOCO_DYNAMIC_LINK_DIR") else { return };
+        load_all_plugin_libraries(Path::new(&library).join("../bin/mujoco_plugin"), None).unwrap();
+
+        let mut source = MjSpec::from_xml_string("<mujoco><extension><plugin plugin='mujoco.sdf.torus'>
+            <instance name='a'><config key='radius1' value='0.625'/></instance></plugin></extension></mujoco>").unwrap();
+        let mut target = MjSpec::new();
+        target.activate_plugin("mujoco.sdf.torus").unwrap();
+        let plugin = target.add_plugin();
+        plugin.set_name("b");
+        plugin.set_plugin_name("mujoco.sdf.torus");
+        plugin.set_active(true);
+        plugin.move_attributes_from(source.plugin_mut("a").unwrap());
+
+        target.compile().unwrap();
+        assert!(target.save_xml_string(4000).unwrap().contains("0.625"));
+    }
+
+    #[test]
+    fn test_xml_dependencies_and_schema() {
+        let directory = std::env::temp_dir();
+        let id = std::process::id();
+        let (main, include) = (format!("mujoco_rs_main_{id}.xml"), format!("mujoco_rs_include_{id}.xml"));
+        fs::write(directory.join(&include), "<mujoco/>").unwrap();
+        fs::write(directory.join(&main), format!("<mujoco><include file='{include}'/><asset>
+            <mesh name='m' file='m.obj'/></asset></mujoco>")).unwrap();
+        let dependencies = xml_dependencies(directory.join(&main)).unwrap();
+        fs::remove_file(directory.join(&main)).unwrap();
+        fs::remove_file(directory.join(&include)).unwrap();
+        let ends = [include.as_str(), "m.obj", main.as_str()];
+        assert_eq!(dependencies.len(), ends.len());
+        assert!(ends.iter().all(|end| dependencies.iter().any(|path| path.ends_with(end))), "{dependencies:?}");
+
+        let text = xml_schema(false, false);
+        assert!(text.starts_with("mujoco") && text.contains("compiler"), "{}", &text[..200]);
+        assert!(xml_schema(true, true).len() > text.len());
+        free_last_xml();
+        free_last_xml();
     }
 }

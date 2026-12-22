@@ -166,6 +166,42 @@ pub fn mju_dot(vec1: &[MjtNum], vec2: &[MjtNum]) -> MjtNum {
     unsafe { mujoco_c::mju_dot(vec1.as_ptr(), vec2.as_ptr(), checked_c_len(vec1.len())) }
 }
 
+/// Print a row-major matrix with `nc` columns to the standard output. Wraps
+/// [`mju_printMat`](crate::mujoco_c::mju_printMat).
+///
+/// # Panics
+/// - Panics if `nc` is 0 or if the length of `mat` is not a multiple of `nc`.
+/// - Panics if `mat` has more than [`i32::MAX`] elements.
+pub fn mju_print_mat(mat: &[MjtNum], nc: usize) {
+    assert!(mat.len().is_multiple_of(nc) && nc != 0);
+    checked_c_len::<i32, _>(mat.len());
+    let (nr, nc) = (checked_c_len(mat.len() / nc), checked_c_len(nc));
+    // SAFETY: mat holds nr * nc elements.
+    unsafe { mujoco_c::mju_printMat(mat.as_ptr(), nr, nc) }
+}
+
+/// Print a sparse matrix to the standard output. Row `i` holds `rownnz[i]` elements that start at
+/// `rowadr[i]`. Wraps [`mju_printMatSparse`](crate::mujoco_c::mju_printMatSparse).
+///
+/// # Panics
+/// - Panics if `rowadr` and `rownnz` differ in length, or hold more than [`i32::MAX`] elements.
+/// - Panics if a row reaches outside `mat` or `colind`.
+pub fn mju_print_mat_sparse(mat: &[MjtNum], rownnz: &[i32], rowadr: &[i32], colind: &[i32]) {
+    assert!(rownnz.len() == rowadr.len());
+    let size = mat.len().min(colind.len());
+    assert!(
+        rownnz.iter().zip(rowadr).all(|(&nnz, &adr)| nnz <= 0
+            || usize::try_from(adr).is_ok_and(|adr| adr.saturating_add(nnz as usize) <= size)),
+        "a row reaches outside the matrix"
+    );
+    // SAFETY: every row stays inside mat and colind.
+    unsafe {
+        mujoco_c::mju_printMatSparse(
+            mat.as_ptr(), checked_c_len(rownnz.len()), rownnz.as_ptr(), rowadr.as_ptr(), colind.as_ptr()
+        )
+    }
+}
+
 /// Multiply matrix and vector: `res = mat * vec`.
 ///
 /// # Panics
@@ -1402,5 +1438,16 @@ mod tests {
         };
         assert_relative_eq!(distance, 1.0, epsilon = 1e-9);
         assert_eq!(vertex, 1);
+    }
+
+    #[test]
+    fn test_print_mat_guards() {
+        mju_print_mat(&[1.0, 2.0, 3.0, 4.0], 2);
+        mju_print_mat_sparse(&[1.0, 2.0, 3.0], &[1, 2], &[0, 1], &[0, 0, 1]);
+        assert!(std::panic::catch_unwind(|| mju_print_mat(&[1.0; 5], 2)).is_err());
+        for (rownnz, rowadr) in [([1, 3], [0, 1]), ([1, 1], [0, -1]), ([1, i32::MAX], [0, 1])] {
+            let print = || mju_print_mat_sparse(&[1.0; 3], &rownnz, &rowadr, &[0; 3]);
+            assert!(std::panic::catch_unwind(print).is_err());
+        }
     }
 }
