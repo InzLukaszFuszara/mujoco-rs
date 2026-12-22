@@ -7,6 +7,7 @@
 //! - [`MjModelError`] - model loading, saving, and state operations (`MjModel`).
 //! - [`MjVfsError`] - virtual file system operations (`MjVfs`).
 //! - [`MjPluginError`] - plugin library loading operations.
+//! - [`MjrfError`] - Filament rendering operations (feature-gated).
 //! - [`GlInitError`] - OpenGL / window initialization (feature-gated).
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -14,6 +15,8 @@ use std::fmt;
 use std::io;
 
 use crate::wrappers::mj_model::{MjModelLayout, MjtObjBase};
+#[cfg(feature = "filament")]
+use crate::wrappers::mj_model::MjtGeom;
 
 /// Errors that can occur in [`MjData`](crate::wrappers::MjData) physics data
 /// and Jacobian operations.
@@ -671,6 +674,114 @@ impl fmt::Display for MjBatchError {
 }
 
 impl std::error::Error for MjBatchError {}
+
+/// Errors that can occur when using the Filament renderer.
+#[cfg(feature = "filament")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum MjrfError {
+    /// MuJoCo could not create an object of this kind. MuJoCo logs the cause as a warning.
+    CreationFailed(&'static str),
+    /// The object belongs to another context.
+    ForeignObject,
+    /// Another scene contains the object.
+    InAnotherScene,
+    /// A side of an image is out of range.
+    DimensionOutOfRange {
+        /// Length that was supplied, in pixels.
+        value: i32,
+        /// Largest length.
+        max: i32,
+    },
+    /// The operation does not support the pixel format. Contains the value of the format.
+    UnsupportedFormat(i32),
+    /// The object cannot use a texture with this sampler type. Contains the kind of the object.
+    IncompatibleTexture(&'static str),
+    /// A buffer or a list has the wrong length.
+    LengthMismatch {
+        /// Descriptive name of the parameter.
+        name: &'static str,
+        /// Expected number of elements.
+        expected: usize,
+        /// Actual number of elements.
+        got: usize,
+    },
+    /// The number of vertices or of indices is out of range.
+    MeshSizeOutOfRange {
+        /// Number that was supplied.
+        value: i64,
+        /// Largest number.
+        max: i64,
+    },
+    /// The indices do not have the type of the mesh.
+    IndexTypeMismatch,
+    /// The positions of the vertices do not have the type `FLOAT3`.
+    BoundsNotComputable,
+    /// The range of indices does not fit in the mesh.
+    MeshRangeOutOfBounds {
+        /// First index of the range.
+        offset: usize,
+        /// Number of indices in the range.
+        count: usize,
+        /// Number of indices in the mesh.
+        num_indices: usize,
+    },
+    /// The geom type has no built-in mesh.
+    UnsupportedGeom(MjtGeom),
+    /// The number of divisions of a built-in mesh is out of range.
+    DivisionsOutOfRange {
+        /// Number that was supplied.
+        value: i32,
+        /// Largest number.
+        max: i32,
+    },
+    /// The list of render requests is empty.
+    NoRequests,
+    /// A request with a target needs a read operation, and a request without one forbids it.
+    ReadMismatch,
+    /// The viewport is empty or not inside the target.
+    InvalidViewport,
+    /// The camera has no valid projection.
+    InvalidCamera,
+}
+
+#[cfg(feature = "filament")]
+impl fmt::Display for MjrfError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::CreationFailed(kind) => write!(f, "could not create the {kind}"),
+            Self::ForeignObject => write!(f, "the object belongs to another context"),
+            Self::InAnotherScene => write!(f, "another scene contains the object"),
+            Self::DimensionOutOfRange { value, max } => {
+                write!(f, "side of {value} pixels is out of range [1, {max}]")
+            }
+            Self::UnsupportedFormat(format) => write!(f, "unsupported pixel format {format}"),
+            Self::IncompatibleTexture(kind) => write!(f, "the {kind} cannot use the sampler type of the texture"),
+            Self::LengthMismatch { name, expected, got } => {
+                write!(f, "{name} has wrong length: expected {expected}, got {got}")
+            }
+            Self::MeshSizeOutOfRange { value, max } => {
+                write!(f, "number of mesh elements {value} is out of range [1, {max}]")
+            }
+            Self::IndexTypeMismatch => write!(f, "the indices do not have the type of the mesh"),
+            Self::BoundsNotComputable => write!(f, "the bounds need positions of type FLOAT3"),
+            Self::MeshRangeOutOfBounds { offset, count, num_indices } => {
+                write!(f, "{count} indices from {offset} do not fit in a mesh with {num_indices} indices")
+            }
+            Self::UnsupportedGeom(geom) => write!(f, "geom type {geom:?} has no built-in mesh"),
+            Self::DivisionsOutOfRange { value, max } => {
+                write!(f, "number of divisions {value} is out of range [1, {max}]")
+            }
+            Self::NoRequests => write!(f, "the list of render requests is empty"),
+            Self::ReadMismatch => write!(f, "render targets and the read operation do not match"),
+            Self::InvalidViewport => write!(f, "the viewport is empty or not inside the target"),
+            Self::InvalidCamera => write!(f, "the camera has no valid projection"),
+        }
+    }
+}
+
+#[cfg(feature = "filament")]
+impl std::error::Error for MjrfError {}
 
 /// Errors that can occur when loading or registering MuJoCo plugins.
 #[derive(Debug, Clone, PartialEq, Eq)]

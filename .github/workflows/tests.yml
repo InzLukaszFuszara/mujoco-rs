@@ -99,3 +99,38 @@ jobs:
       - name: Run a rendering test
         if: contains(matrix.features, 'renderer') && runner.os == 'Linux'
         run: cargo run --release --example renderer --features ${{env.MJRS_FEATURES}} --no-default-features
+
+  filament:
+    name: "Test the Filament renderer"
+    runs-on: ubuntu-latest
+
+    env:
+      RUST_BACKTRACE: "1"
+      # Software OpenGL reports a lower version than Filament asks for.
+      MESA_GL_VERSION_OVERRIDE: "4.6"
+      MESA_GLSL_VERSION_OVERRIDE: "460"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Mesa and a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libgl1-mesa-dri xvfb
+
+      - name: Build
+        run: |
+          export MUJOCO_DOWNLOAD_DIR=$PWD
+          cargo build --lib --features "filament auto-download-mujoco"
+          MUJOCO_LIB=$(realpath mujoco-[0-9]*/lib)
+          echo "MUJOCO_DYNAMIC_LINK_DIR=$MUJOCO_LIB" >> $GITHUB_ENV
+          echo "LD_LIBRARY_PATH=$MUJOCO_LIB" >> $GITHUB_ENV
+
+      - name: Test
+        run: >
+          xvfb-run -a -s "-screen 0 1280x800x24"
+          cargo test --lib --features filament mj_filament -- --include-ignored --test-threads 1
+
+      - name: Run the example
+        run: xvfb-run -a -s "-screen 0 1280x800x24" cargo run --example filament --features filament

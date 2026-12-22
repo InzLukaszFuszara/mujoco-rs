@@ -3,8 +3,8 @@ MuJoCo-rs
 =======================
 
 
-.. image:: https://img.shields.io/docsrs/mujoco-rs/8.2.0
-    :target: https://docs.rs/mujoco-rs/8.2.0/mujoco_rs/
+.. image:: https://img.shields.io/docsrs/mujoco-rs/8.3.0
+    :target: https://docs.rs/mujoco-rs/8.3.0/mujoco_rs/
 
 
 .. image:: https://img.shields.io/crates/v/mujoco-rs.svg
@@ -72,6 +72,10 @@ Optional Cargo features can be enabled:
     rendering fails to initialize. Note that true offscreen rendering is only available on Linux platforms
     when the video driver supports it. On Windows and macOS, this feature must always be
     enabled when the ``renderer`` feature is enabled.
+
+- ``filament``: enables the wrapper around MuJoCo's Filament renderer, a physically based renderer.
+  It links to the separate ``mujoco_filament`` library, which requires dynamic linking.
+  See :ref:`filament_dep`.
 
 - ``auto-download-mujoco``: MuJoCo dependency will be automatically downloaded to the specified path.
 

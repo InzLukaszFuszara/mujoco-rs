@@ -38,7 +38,7 @@ Done when: the unit tests pass, and each struct field has an accessor.
 
 Done when: `mujoco.h` has no function with the status `planned`, except the UI functions.
 
-### M3: 8.2.0, batch simulation and the UI framework (this release)
+### M3: 8.2.0, batch simulation and the UI framework
 
 - [x] Add `mjbatch.h` to the FFI bindings.
 - [x] Wrap the batch functions (`mjb_*`).
@@ -46,11 +46,11 @@ Done when: `mujoco.h` has no function with the status `planned`, except the UI f
 
 Done when: a batch rollout gives the same states as single steps of `MjData`.
 
-### M4: 8.3.0, Filament renderer
+### M4: 8.3.0, Filament renderer (this release)
 
-- [ ] Add `mjrfilament.h` to the FFI bindings behind an optional Cargo feature.
-- [ ] Link the separate `mujoco_filament` library.
-- [ ] Wrap the Filament functions (`mjrf_*`).
+- [x] Add `mjrfilament.h` to the FFI bindings.
+- [x] Link the separate `mujoco_filament` library behind the optional Cargo feature `filament`.
+- [x] Wrap the Filament functions (`mjrf_*`).
 
 Done when: no function has the status `planned`.
 
@@ -858,86 +858,86 @@ Done when: no function has the status `planned`.
 
 | MuJoCo 4.2 | MuJoCo-rs | Version | Status |
 |---|---|---|---|
-| `mjrf_defaultContextConfig` | `MjrFilament::default_context_config` | 8.3.0 | planned |
-| `mjrf_createContext` | `MjrFilament::create_context` | 8.3.0 | planned |
-| `mjrf_destroyContext` | `MjrFilament::destroy_context` | 8.3.0 | planned |
-| `mjrf_getRendererInfo` | `MjrFilament::renderer_info` | 8.3.0 | planned |
-| `mjrf_defaultShadowOpts` | `MjrFilament::default_shadow_opts` | 8.3.0 | planned |
-| `mjrf_defaultMaterialOpts` | `MjrFilament::default_material_opts` | 8.3.0 | planned |
-| `mjrf_defaultHeadlightOpts` | `MjrFilament::default_headlight_opts` | 8.3.0 | planned |
-| `mjrf_defaultSkyboxOpts` | `MjrFilament::default_skybox_opts` | 8.3.0 | planned |
-| `mjrf_defaultHazeOpts` | `MjrFilament::default_haze_opts` | 8.3.0 | planned |
-| `mjrf_defaultFogOpts` | `MjrFilament::default_fog_opts` | 8.3.0 | planned |
-| `mjrf_defaultBloomOpts` | `MjrFilament::default_bloom_opts` | 8.3.0 | planned |
-| `mjrf_defaultVignetteOpts` | `MjrFilament::default_vignette_opts` | 8.3.0 | planned |
-| `mjrf_defaultReflectionOpts` | `MjrFilament::default_reflection_opts` | 8.3.0 | planned |
-| `mjrf_defaultDepthOfFieldOpts` | `MjrFilament::default_depth_of_field_opts` | 8.3.0 | planned |
-| `mjrf_defaultDitheringOpts` | `MjrFilament::default_dithering_opts` | 8.3.0 | planned |
-| `mjrf_defaultColorGradingOpts` | `MjrFilament::default_color_grading_opts` | 8.3.0 | planned |
-| `mjrf_defaultAntialiasingOpts` | `MjrFilament::default_antialiasing_opts` | 8.3.0 | planned |
-| `mjrf_defaultAmbientOcclusionOpts` | `MjrFilament::default_ambient_occlusion_opts` | 8.3.0 | planned |
-| `mjrf_defaultRenderOpts` | `MjrFilament::default_render_opts` | 8.3.0 | planned |
-| `mjrf_modelRenderOpts` | `MjrFilament::model_render_opts` | 8.3.0 | planned |
-| `mjrf_defaultRenderRequest` | `MjrFilament::default_render_request` | 8.3.0 | planned |
-| `mjrf_defaultReadRequest` | `MjrFilament::default_read_request` | 8.3.0 | planned |
-| `mjrf_render` | `MjrFilament::render` | 8.3.0 | planned |
-| `mjrf_waitForFrame` | `MjrFilament::wait_for_frame` | 8.3.0 | planned |
-| `mjrf_flush` | `MjrFilament::flush` | 8.3.0 | planned |
-| `mjrf_setClearColor` | `MjrFilament::set_clear_color` | 8.3.0 | planned |
-| `mjrf_defaultFrameStats` | `MjrFilament::default_frame_stats` | 8.3.0 | planned |
-| `mjrf_getFrameStats` | `MjrFilament::frame_stats` | 8.3.0 | planned |
-| `mjrf_defaultTextureConfig` | `MjrFilament::default_texture_config` | 8.3.0 | planned |
-| `mjrf_createTexture` | `MjrFilament::create_texture` | 8.3.0 | planned |
-| `mjrf_destroyTexture` | `MjrFilament::destroy_texture` | 8.3.0 | planned |
-| `mjrf_defaultTextureData` | `MjrFilament::default_texture_data` | 8.3.0 | planned |
-| `mjrf_uploadTexture` | `MjrFilament::upload_texture` | 8.3.0 | planned |
-| `mjrf_getTextureWidth` | `MjrFilament::texture_width` | 8.3.0 | planned |
-| `mjrf_getTextureHeight` | `MjrFilament::texture_height` | 8.3.0 | planned |
-| `mjrf_getTextureSamplerType` | `MjrFilament::texture_sampler_type` | 8.3.0 | planned |
-| `mjrf_defaultMeshConfig` | `MjrFilament::default_mesh_config` | 8.3.0 | planned |
-| `mjrf_createMesh` | `MjrFilament::create_mesh` | 8.3.0 | planned |
-| `mjrf_destroyMesh` | `MjrFilament::destroy_mesh` | 8.3.0 | planned |
-| `mjrf_defaultMeshData` | `MjrFilament::default_mesh_data` | 8.3.0 | planned |
-| `mjrf_uploadMesh` | `MjrFilament::upload_mesh` | 8.3.0 | planned |
-| `mjrf_defaultSceneParams` | `MjrFilament::default_scene_params` | 8.3.0 | planned |
-| `mjrf_createScene` | `MjrFilament::create_scene` | 8.3.0 | planned |
-| `mjrf_destroyScene` | `MjrFilament::destroy_scene` | 8.3.0 | planned |
-| `mjrf_addSceneLight` | `MjrFilament::add_scene_light` | 8.3.0 | planned |
-| `mjrf_removeSceneLight` | `MjrFilament::remove_scene_light` | 8.3.0 | planned |
-| `mjrf_addSceneRenderable` | `MjrFilament::add_scene_renderable` | 8.3.0 | planned |
-| `mjrf_removeSceneRenderable` | `MjrFilament::remove_scene_renderable` | 8.3.0 | planned |
-| `mjrf_setSceneSkybox` | `MjrFilament::set_scene_skybox` | 8.3.0 | planned |
-| `mjrf_configureSceneFromModel` | `MjrFilament::configure_scene_from_model` | 8.3.0 | planned |
-| `mjrf_setSceneMsaa` | `MjrFilament::set_scene_msaa` | 8.3.0 | planned |
-| `mjrf_defaultLightParams` | `MjrFilament::default_light_params` | 8.3.0 | planned |
-| `mjrf_createLight` | `MjrFilament::create_light` | 8.3.0 | planned |
-| `mjrf_destroyLight` | `MjrFilament::destroy_light` | 8.3.0 | planned |
-| `mjrf_setLightActive` | `MjrFilament::set_light_active` | 8.3.0 | planned |
-| `mjrf_setLightCastShadow` | `MjrFilament::set_light_cast_shadow` | 8.3.0 | planned |
-| `mjrf_setLightColor` | `MjrFilament::set_light_color` | 8.3.0 | planned |
-| `mjrf_setLightIntensity` | `MjrFilament::set_light_intensity` | 8.3.0 | planned |
-| `mjrf_setLightRange` | `MjrFilament::set_light_range` | 8.3.0 | planned |
-| `mjrf_setLightCutoff` | `MjrFilament::set_light_cutoff` | 8.3.0 | planned |
-| `mjrf_setLightSoftness` | `MjrFilament::set_light_softness` | 8.3.0 | planned |
-| `mjrf_setLightBulbRadius` | `MjrFilament::set_light_bulb_radius` | 8.3.0 | planned |
-| `mjrf_setLightShadowMapSize` | `MjrFilament::set_light_shadow_map_size` | 8.3.0 | planned |
-| `mjrf_setLightPose` | `MjrFilament::set_light_pose` | 8.3.0 | planned |
-| `mjrf_getLightType` | `MjrFilament::light_type` | 8.3.0 | planned |
-| `mjrf_defaultMaterial` | `MjrFilament::default_material` | 8.3.0 | planned |
-| `mjrf_defaultRenderableParams` | `MjrFilament::default_renderable_params` | 8.3.0 | planned |
-| `mjrf_createRenderable` | `MjrFilament::create_renderable` | 8.3.0 | planned |
-| `mjrf_destroyRenderable` | `MjrFilament::destroy_renderable` | 8.3.0 | planned |
-| `mjrf_setRenderableMesh` | `MjrFilament::set_renderable_mesh` | 8.3.0 | planned |
-| `mjrf_setRenderableGeomMesh` | `MjrFilament::set_renderable_geom_mesh` | 8.3.0 | planned |
-| `mjrf_setRenderableMaterial` | `MjrFilament::set_renderable_material` | 8.3.0 | planned |
-| `mjrf_getRenderableMaterial` | `MjrFilament::renderable_material` | 8.3.0 | planned |
-| `mjrf_setRenderablePose` | `MjrFilament::set_renderable_pose` | 8.3.0 | planned |
-| `mjrf_setRenderableSize` | `MjrFilament::set_renderable_size` | 8.3.0 | planned |
-| `mjrf_setRenderableCastShadow` | `MjrFilament::set_renderable_cast_shadow` | 8.3.0 | planned |
-| `mjrf_defaultRenderTargetConfig` | `MjrFilament::default_render_target_config` | 8.3.0 | planned |
-| `mjrf_createRenderTarget` | `MjrFilament::create_render_target` | 8.3.0 | planned |
-| `mjrf_destroyRenderTarget` | `MjrFilament::destroy_render_target` | 8.3.0 | planned |
-| `mjrf_resizeRenderTarget` | `MjrFilament::resize_render_target` | 8.3.0 | planned |
+| `mjrf_defaultContextConfig` | `MjrfContextConfig::default` | 8.3.0 | done |
+| `mjrf_createContext` | `MjrfContext::new` | 8.3.0 | done |
+| `mjrf_destroyContext` | `MjrfContext` (`Drop`) | 8.3.0 | done |
+| `mjrf_getRendererInfo` | `MjrfContext::renderer_info` | 8.3.0 | done |
+| `mjrf_defaultShadowOpts` | `MjrfShadowOpts::default` | 8.3.0 | done |
+| `mjrf_defaultMaterialOpts` | `MjrfMaterialOpts::default` | 8.3.0 | done |
+| `mjrf_defaultHeadlightOpts` | `MjrfHeadlightOpts::default` | 8.3.0 | done |
+| `mjrf_defaultSkyboxOpts` | `MjrfSkyboxOpts::default` | 8.3.0 | done |
+| `mjrf_defaultHazeOpts` | `MjrfHazeOpts::default` | 8.3.0 | done |
+| `mjrf_defaultFogOpts` | `MjrfFogOpts::default` | 8.3.0 | done |
+| `mjrf_defaultBloomOpts` | `MjrfBloomOpts::default` | 8.3.0 | done |
+| `mjrf_defaultVignetteOpts` | `MjrfVignetteOpts::default` | 8.3.0 | done |
+| `mjrf_defaultReflectionOpts` | `MjrfReflectionOpts::default` | 8.3.0 | done |
+| `mjrf_defaultDepthOfFieldOpts` | `MjrfDepthOfFieldOpts::default` | 8.3.0 | done |
+| `mjrf_defaultDitheringOpts` | `MjrfDitheringOpts::default` | 8.3.0 | done |
+| `mjrf_defaultColorGradingOpts` | `MjrfColorGradingOpts::default` | 8.3.0 | done |
+| `mjrf_defaultAntialiasingOpts` | `MjrfAntialiasingOpts::default` | 8.3.0 | done |
+| `mjrf_defaultAmbientOcclusionOpts` | `MjrfAmbientOcclusionOpts::default` | 8.3.0 | done |
+| `mjrf_defaultRenderOpts` | `MjrfRenderOpts::default` | 8.3.0 | done |
+| `mjrf_modelRenderOpts` | `MjrfRenderOpts::from` | 8.3.0 | done |
+| `mjrf_defaultRenderRequest` | `MjrfRenderRequest::new` | 8.3.0 | done |
+| `mjrf_defaultReadRequest` | `MjrfContext::render` | 8.3.0 | done |
+| `mjrf_render` | `MjrfContext::render` | 8.3.0 | done |
+| `mjrf_waitForFrame` | `MjrfFrame::wait` | 8.3.0 | done |
+| `mjrf_flush` | `MjrfContext::flush` | 8.3.0 | done |
+| `mjrf_setClearColor` | `MjrfContext::set_clear_color` | 8.3.0 | done |
+| `mjrf_defaultFrameStats` | `MjrfFrameStats::default` | 8.3.0 | done |
+| `mjrf_getFrameStats` | `MjrfFrame::stats` | 8.3.0 | done |
+| `mjrf_defaultTextureConfig` | `MjrfTextureConfig::default` | 8.3.0 | done |
+| `mjrf_createTexture` | `MjrfTexture::new` | 8.3.0 | done |
+| `mjrf_destroyTexture` | `MjrfTexture` (`Drop`) | 8.3.0 | done |
+| `mjrf_defaultTextureData` | `MjrfTexture::upload` | 8.3.0 | done |
+| `mjrf_uploadTexture` | `MjrfTexture::upload` | 8.3.0 | done |
+| `mjrf_getTextureWidth` | `MjrfTexture::width` | 8.3.0 | done |
+| `mjrf_getTextureHeight` | `MjrfTexture::height` | 8.3.0 | done |
+| `mjrf_getTextureSamplerType` | `MjrfTexture::sampler_type` | 8.3.0 | done |
+| `mjrf_defaultMeshConfig` | `MjrfMeshConfig::default` | 8.3.0 | done |
+| `mjrf_createMesh` | `MjrfMesh::new` | 8.3.0 | done |
+| `mjrf_destroyMesh` | `MjrfMesh` (`Drop`) | 8.3.0 | done |
+| `mjrf_defaultMeshData` | `MjrfMesh::upload` | 8.3.0 | done |
+| `mjrf_uploadMesh` | `MjrfMesh::upload` | 8.3.0 | done |
+| `mjrf_defaultSceneParams` | `MjrfScene::new` | 8.3.0 | done |
+| `mjrf_createScene` | `MjrfScene::new` | 8.3.0 | done |
+| `mjrf_destroyScene` | `MjrfScene` (`Drop`) | 8.3.0 | done |
+| `mjrf_addSceneLight` | `MjrfScene::add_light` | 8.3.0 | done |
+| `mjrf_removeSceneLight` | `MjrfScene::remove_light` | 8.3.0 | done |
+| `mjrf_addSceneRenderable` | `MjrfScene::add_renderable` | 8.3.0 | done |
+| `mjrf_removeSceneRenderable` | `MjrfScene::remove_renderable` | 8.3.0 | done |
+| `mjrf_setSceneSkybox` | `MjrfScene::set_skybox` | 8.3.0 | done |
+| `mjrf_configureSceneFromModel` | `MjrfScene::configure_from_model` | 8.3.0 | done |
+| `mjrf_setSceneMsaa` | `MjrfScene::set_msaa` | 8.3.0 | done |
+| `mjrf_defaultLightParams` | `MjrfLightParams::default` | 8.3.0 | done |
+| `mjrf_createLight` | `MjrfLight::new` | 8.3.0 | done |
+| `mjrf_destroyLight` | `MjrfLight` (`Drop`) | 8.3.0 | done |
+| `mjrf_setLightActive` | `MjrfLight::set_active` | 8.3.0 | done |
+| `mjrf_setLightCastShadow` | `MjrfLight::set_cast_shadow` | 8.3.0 | done |
+| `mjrf_setLightColor` | `MjrfLight::set_color` | 8.3.0 | done |
+| `mjrf_setLightIntensity` | `MjrfLight::set_intensity` | 8.3.0 | done |
+| `mjrf_setLightRange` | `MjrfLight::set_range` | 8.3.0 | done |
+| `mjrf_setLightCutoff` | `MjrfLight::set_cutoff` | 8.3.0 | done |
+| `mjrf_setLightSoftness` | `MjrfLight::set_softness` | 8.3.0 | done |
+| `mjrf_setLightBulbRadius` | `MjrfLight::set_bulb_radius` | 8.3.0 | done |
+| `mjrf_setLightShadowMapSize` | `MjrfLight::set_shadow_map_size` | 8.3.0 | done |
+| `mjrf_setLightPose` | `MjrfLight::set_pose` | 8.3.0 | done |
+| `mjrf_getLightType` | `MjrfLight::light_type` | 8.3.0 | done |
+| `mjrf_defaultMaterial` | `MjrfMaterial::default` | 8.3.0 | done |
+| `mjrf_defaultRenderableParams` | `MjrfRenderableParams::default` | 8.3.0 | done |
+| `mjrf_createRenderable` | `MjrfRenderable::new` | 8.3.0 | done |
+| `mjrf_destroyRenderable` | `MjrfRenderable` (`Drop`) | 8.3.0 | done |
+| `mjrf_setRenderableMesh` | `MjrfRenderable::set_mesh` | 8.3.0 | done |
+| `mjrf_setRenderableGeomMesh` | `MjrfRenderable::set_geom_mesh` | 8.3.0 | done |
+| `mjrf_setRenderableMaterial` | `MjrfRenderable::set_material` | 8.3.0 | done |
+| `mjrf_getRenderableMaterial` | `MjrfRenderable::material` | 8.3.0 | done |
+| `mjrf_setRenderablePose` | `MjrfRenderable::set_pose` | 8.3.0 | done |
+| `mjrf_setRenderableSize` | `MjrfRenderable::set_size` | 8.3.0 | done |
+| `mjrf_setRenderableCastShadow` | `MjrfRenderable::set_cast_shadow` | 8.3.0 | done |
+| `mjrf_defaultRenderTargetConfig` | `MjrfRenderTargetConfig::default` | 8.3.0 | done |
+| `mjrf_createRenderTarget` | `MjrfRenderTarget::new` | 8.3.0 | done |
+| `mjrf_destroyRenderTarget` | `MjrfRenderTarget` (`Drop`) | 8.3.0 | done |
+| `mjrf_resizeRenderTarget` | `MjrfRenderTarget::resize` | 8.3.0 | done |
 
 ### `mjsan.h`: mjsan.h
 

@@ -35,6 +35,9 @@ pub use crate::wrappers::mj_sdf::*;
 pub use crate::wrappers::mj_ui::*;
 pub use crate::wrappers::mj_resource::{MjResource, write_resource};
 
+#[cfg(feature = "filament")]
+pub use crate::wrappers::mj_filament::*;
+
 #[cfg(feature = "renderer")]
 pub use crate::renderer::RendererError;
 

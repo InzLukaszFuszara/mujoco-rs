@@ -17,6 +17,9 @@ pub mod mj_data;
 pub mod mj_sdf;
 pub mod mj_ui;
 
+#[cfg(feature = "filament")]
+pub mod mj_filament;
+
 pub mod fun;
 
 pub use mj_editing::{MjSpec, SpecElement, SpecItem};  // don't expose everything directly to prevent workspace spam.
@@ -36,3 +39,6 @@ pub use mj_model::*;
 pub use mj_data::*;
 pub use mj_sdf::*;
 pub use mj_ui::*;
+
+#[cfg(feature = "filament")]
+pub use mj_filament::*;

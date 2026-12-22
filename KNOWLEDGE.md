@@ -5,7 +5,7 @@ This file gives the rules of the project. Read it before you change the crate.
 | File | Content |
 |---|---|
 | `ROADMAP.md` | Each MuJoCo 4.2 function, its Rust name, its target version, and the milestones |
-| `VISUAL.md` | The rules for visual tests of the viewer |
+| `VISUAL.md` | The rules for visual tests of the viewer and of the renderers |
 | `.claude/rules/` | The detailed code and documentation conventions |
 | `docs/guide/source/changelog/` | The changes of each release |
 
@@ -28,6 +28,8 @@ This file gives the rules of the project. Read it before you change the crate.
 1. Run `cargo clippy --all-targets --features "viewer-ui renderer-winit-fallback"`. Fix each warning.
 2. Write unit tests for new code. Run them once.
 3. If a test fails, run only that test again after the fix.
+   The tests of the `filament` feature that need a display are ignored by default. Run them with
+   `cargo test --features filament mj_filament -- --include-ignored --test-threads 1`.
 4. If you change the viewer, do the visual test in `VISUAL.md`.
 5. Start each example after a MuJoCo update. A model that was valid can become invalid.
 
@@ -48,6 +50,16 @@ the sequence and describes each step as INFO, WARNING or ERROR.
 - The safety class of the new index fields comes from the headers. It is conservative: a write to
   such a field is `unsafe`.
 - The `mujoco/` submodule and the C++ viewer still use the earlier MuJoCo version.
+
+## Filament renderer
+
+- `mujoco_filament` is a separate library. MuJoCo ends the process, or Filament aborts it, for many
+  wrong inputs. `src/wrappers/mj_filament` checks these inputs first.
+- The OpenGL API needs a display. With software OpenGL (Mesa), set `MESA_GL_VERSION_OVERRIDE=4.6` and
+  `MESA_GLSL_VERSION_OVERRIDE=460`. Without them, the X server error `GLXBadFBConfig` ends the process.
+- The default API on Linux is Vulkan. Without a Vulkan driver, `MjrfContext::new` returns an error.
+- The headlight of `MjrfRenderRequest` had no visible effect in the tests, also not in a C program.
+- The library is tested on Linux only.
 
 ## Licence
 

@@ -210,6 +210,23 @@ You can fix these kinds of errors like so:
             export DYLD_LIBRARY_PATH=$DYLD_LIBRARY_PATH:/path/to/mujoco/lib/
 
 
+.. _filament_dep:
+
+Filament renderer
+~~~~~~~~~~~~~~~~~~
+The ``filament`` Cargo feature links to the ``mujoco_filament`` library. The library is in the same
+``lib/`` directory as the MuJoCo library, and the :ref:`dynamic linking <mujoco_dep>` configuration above
+applies to it as well. Static linking is not supported.
+
+The renderer loads its materials from the ``bin/assets/`` directory of the MuJoCo download, so keep the
+directory structure of the download.
+
+The default graphics API on Linux is Vulkan. To use OpenGL, which needs a display, pass
+``mjGRAPHICS_API_OPENGL`` to
+:docs-rs:`~~mujoco_rs::wrappers::mj_filament::<type>MjrfContextConfig::<method>with_graphics_api`.
+We test this feature on Linux only.
+
+
 .. _static_linking:
 
 Static linking
@@ -244,7 +261,7 @@ To build statically linkable libraries, perform the following steps:
 
    .. seealso::
 
-        See this `Dockerfile <https://github.com/davidhozic/mujoco-rs/blob/v8.2.x/Dockerfile.ubuntu>`_
+        See this `Dockerfile <https://github.com/davidhozic/mujoco-rs/blob/v8.3.x/Dockerfile.ubuntu>`_
         for a reproducible build environment which, to our knowledge, matches MuJoCo's official
         build environment.
         The Dockerfile includes commented-out commands for installing the Rust toolchain and
