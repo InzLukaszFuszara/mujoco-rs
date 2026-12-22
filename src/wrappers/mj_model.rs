@@ -120,6 +120,19 @@ pub type MjtSolver = mjtSolver;
 /// Equality constraint types. These values are used in `m->eq_type`.
 pub type MjtEq = mjtEq;
 
+/// Tendon types. These values are used in `m->tendon_type`.
+pub type MjtTendon = mjtTendon;
+
+/// Tension reference rules of tendons with capstan friction. These values are used in
+/// `m->tendon_tensionref`.
+pub type MjtTendonRef = mjtTendonRef;
+
+/// Friction mixing rules for contact pairs. These values are used in `m->opt.fricmix`.
+pub type MjtFricMix = mjtFricMix;
+
+/// Solver parameter mixing rules for contact pairs. These values are used in `m->opt.solmix`.
+pub type MjtSolMix = mjtSolMix;
+
 /// Tendon wrapping object types. These values are used in `m->wrap_type`.
 pub type MjtWrap = mjtWrap;
 
@@ -223,6 +236,8 @@ unsafe impl bytemuck::Zeroable for mjtSleepPolicy {}
 unsafe impl bytemuck::Zeroable for mjtSleepState {}
 unsafe impl bytemuck::Zeroable for mjtStereo {}
 unsafe impl bytemuck::Zeroable for mjtWrap {}
+unsafe impl bytemuck::Zeroable for mjtTendon {}
+unsafe impl bytemuck::Zeroable for mjtTendonRef {}
 
 // SAFETY: every enum below is fieldless with a `#[repr(u32)]`, so it holds no padding and every
 // byte of it is initialised. `MjModelLayout` reads these as raw bytes and never casts bytes back
@@ -234,6 +249,8 @@ unsafe impl bytemuck::NoUninit for mjtEq {}
 unsafe impl bytemuck::NoUninit for mjtObj {}
 unsafe impl bytemuck::NoUninit for _mjtObjBase {}
 unsafe impl bytemuck::NoUninit for mjtWrap {}
+unsafe impl bytemuck::NoUninit for mjtTendon {}
+unsafe impl bytemuck::NoUninit for mjtTendonRef {}
 unsafe impl bytemuck::NoUninit for mjtTrn {}
 unsafe impl bytemuck::NoUninit for mjtDyn {}
 unsafe impl bytemuck::NoUninit for mjtGain {}
@@ -329,26 +346,27 @@ model_layout! {
         ntexdata
     ],
     sizes: [
-        nq,             nv,             nu,             nactuator,
-        nout,           na,             nbody,          nbvh,
-        nbvhstatic,     nbvhdynamic,    njnt,           ntree,
-        nM,             nB,             nC,             nD,
-        ngeom,          nsite,          ncam,           nlight,
-        nflex,          nflexnode,      nflexvert,      nflexedge,
-        nflexelem,      nflexelemdata,  nflexstiffness, nflexbending,
-        nefm0dof,       nefm0L,         nefmCvert,      nflexelemedge,
-        nflexshelldata, nflextexcoord,  nJfe,           nJfv,
-        nskin,          nskinvert,      nskintexvert,   nskinface,
-        nskinbone,      nskinbonevert,  nmat,           npair,
-        nexclude,       neq,            ntendon,        nJten,
-        nwrap,          nsensor,        nnumeric,       nnumericdata,
-        ntext,          ntextdata,      ntuple,         ntupledata,
-        nkey,           nmocap,         nplugin,        npluginattr,
-        nuser_body,     nuser_jnt,      nuser_geom,     nuser_site,
-        nuser_cam,      nuser_tendon,   nuser_actuator, nuser_sensor,
-        nnames_map,     nJmom,          nemax,          njmax,
-        nconmax,        npolygonmax,    nmeshdegmax,    nuserdata,
-        nsensordata,    npluginstate,   nhistory,       narena
+        nq,             nv,            nu,             nactuator,
+        nout,           na,            nbody,          nbvh,
+        nbvhstatic,     nbvhdynamic,   njnt,           ntree,
+        nM,             nB,            nC,             nD,
+        ngeom,          nsite,         ncam,           nlight,
+        nflex,          nflexnode,     nflexvert,      nflexedge,
+        nflexelem,      nflexelemdata, nflexstiffness, nflexbending,
+        nflexcell,      nflexcagevert, nefmCvert,      nflexelemedge,
+        nflexshelldata, nflextexcoord, nJfe,           nskin,
+        nskinvert,      nskintexvert,  nskinface,      nskinbone,
+        nskinbonevert,  nmat,          npair,          nexclude,
+        neq,            ntendon,       nJten,          ncap,
+        nJtenslip,      nwrap,         nsensor,        nnumeric,
+        nnumericdata,   ntext,         ntextdata,      ntuple,
+        ntupledata,     nkey,          nmocap,         nplugin,
+        npluginattr,    nuser_body,    nuser_jnt,      nuser_geom,
+        nuser_site,     nuser_cam,     nuser_tendon,   nuser_actuator,
+        nuser_sensor,   nnames_map,    nJmom,          nemax,
+        njmax,          nconmax,       npolygonmax,    nmeshdegmax,
+        nuserdata,      nsensordata,   npluginstate,   nhistory,
+        nplastic,       narena
     ],
     asset_tables: [
         mesh_vertadr,      mesh_vertnum,      mesh_faceadr,      mesh_facenum,
@@ -360,50 +378,52 @@ model_layout! {
         tex_adr
     ],
     tables: [
-        body_parentid,       body_rootid,         body_weldid,         body_mocapid,
-        body_jntnum,         body_jntadr,         body_dofnum,         body_dofadr,
-        body_treeid,         body_geomnum,        body_geomadr,        body_plugin,
-        body_bvhadr,         body_bvhnum,         jnt_type,            jnt_qposadr,
-        jnt_dofadr,          jnt_bodyid,          dof_bodyid,          dof_jntid,
-        dof_parentid,        dof_treeid,          dof_Madr,            tree_bodyadr,
-        tree_bodynum,        tree_dofadr,         tree_dofnum,         geom_type,
-        geom_condim,         geom_bodyid,         geom_dataid,         geom_matid,
-        geom_plugin,         site_type,           site_bodyid,         site_dataid,
-        site_matid,          cam_bodyid,          cam_targetbodyid,    cam_resolution,
-        light_bodyid,        light_targetbodyid,  light_texid,         flex_condim,
-        flex_dim,            flex_matid,          flex_interp,         flex_cellnum,
-        flex_nodeadr,        flex_nodenum,        flex_vertadr,        flex_vertnum,
-        flex_edgeadr,        flex_edgenum,        flex_elemadr,        flex_elemnum,
-        flex_elemdataadr,    flex_stiffnessadr,   flex_elemedgeadr,    flex_bendingadr,
-        flex_shellnum,       flex_shelldataadr,   flex_texcoordadr,    flex_nodebodyid,
-        flex_vertbodyid,     flex_vertedgeadr,    flex_vertedgenum,    flex_vertedge,
-        flex_edge,           flex_edgeflap,       flex_elem,           flex_elemtexcoord,
-        flex_elemedge,       flex_elemlayer,      flex_shell,          efm0_dofid,
-        efm0_L_rownnz,       efm0_L_rowadr,       efm0_L_colind,       efmC_perm,
-        flex_rigid,          flex_bvhadr,         flex_bvhnum,         flexedge_J_rownnz,
-        flexedge_J_rowadr,   flexedge_J_colind,   flexvert_J_rownnz,   flexvert_J_rowadr,
-        flexvert_J_colind,   skin_matid,          skin_vertadr,        skin_vertnum,
-        skin_texcoordadr,    skin_faceadr,        skin_facenum,        skin_boneadr,
-        skin_bonenum,        skin_face,           skin_bonevertadr,    skin_bonevertnum,
-        skin_bonebodyid,     skin_bonevertid,     mat_texid,           pair_dim,
-        pair_geom1,          pair_geom2,          eq_type,             eq_obj1id,
-        eq_obj2id,           eq_objtype,          tendon_adr,          tendon_num,
-        tendon_matid,        tendon_treenum,      tendon_treeid,       ten_J_rownnz,
-        ten_J_rowadr,        ten_J_colind,        actuator_trntype,    actuator_dyntype,
-        actuator_gaintype,   actuator_biastype,   actuator_ctrladr,    actuator_ctrlnum,
-        actuator_ctrlspec,   actuator_outadr,     actuator_outnum,     actuator_actadr,
-        actuator_actnum,     actuator_trnid,      actuator_history,    actuator_historyadr,
-        actuator_plugin,     sensor_type,         sensor_objtype,      sensor_objid,
-        sensor_reftype,      sensor_refid,        sensor_intprm,       sensor_dim,
-        sensor_adr,          sensor_history,      sensor_historyadr,   sensor_plugin,
-        wrap_type,           wrap_objid,          plugin,              plugin_stateadr,
-        plugin_statenum,     plugin_attr,         plugin_attradr,      numeric_adr,
-        numeric_size,        text_adr,            text_size,           text_data,
-        tuple_adr,           tuple_size,          tuple_objtype,       tuple_objid,
-        B_rownnz,            B_rowadr,            B_colind,            M_rownnz,
-        M_rowadr,            M_colind,            mapM2M,              D_rownnz,
-        D_rowadr,            D_diag,              D_colind,            mapM2D,
-        mapD2M
+        body_parentid,     body_rootid,         body_weldid,        body_mocapid,
+        body_jntnum,       body_jntadr,         body_dofnum,        body_dofadr,
+        body_treeid,       body_geomnum,        body_geomadr,       body_plugin,
+        body_bvhadr,       body_bvhnum,         jnt_type,           jnt_qposadr,
+        jnt_dofadr,        jnt_plasticadr,      jnt_bodyid,         dof_bodyid,
+        dof_jntid,         dof_parentid,        dof_treeid,         dof_Madr,
+        tree_bodyadr,      tree_bodynum,        tree_dofadr,        tree_dofnum,
+        geom_type,         geom_condim,         geom_bodyid,        geom_dataid,
+        geom_matid,        geom_plugin,         site_type,          site_bodyid,
+        site_dataid,       site_matid,          cam_bodyid,         cam_targetbodyid,
+        cam_resolution,    light_bodyid,        light_targetbodyid, light_texid,
+        flex_ipc,
+        flex_condim,       flex_adhesionside,   flex_dim,           flex_matid,
+        flex_interp,       flex_cellnum,        flex_celladr,       flex_cagevertadr,
+        flex_nodeadr,      flex_nodenum,        flex_vertadr,       flex_vertnum,
+        flex_edgeadr,      flex_edgenum,        flex_elemadr,       flex_elemnum,
+        flex_elemdataadr,  flex_stiffnessadr,   flex_elemedgeadr,   flex_bendingadr,
+        flex_plasticadr,   flex_plasticmode,    flex_shellnum,      flex_shelldataadr,
+        flex_texcoordadr,  flex_nodebodyid,     flex_vertbodyid,    flex_vertcell,
+        flex_cellempty,    flex_cagediag,       flex_vertnode,      flex_edge,
+        flex_edgeflap,     flex_elem,           flex_elemtexcoord,  flex_elemedge,
+        flex_elemlayer,    flex_shell,          efmC_perm,          flex_rigid,
+        flex_bvhadr,       flex_bvhnum,         flexedge_J_rownnz,  flexedge_J_rowadr,
+        flexedge_J_colind, skin_matid,          skin_vertadr,       skin_vertnum,
+        skin_texcoordadr,  skin_faceadr,        skin_facenum,       skin_boneadr,
+        skin_bonenum,      skin_face,           skin_bonevertadr,   skin_bonevertnum,
+        skin_bonebodyid,   skin_bonevertid,     mat_texid,          pair_dim,
+        pair_geom1,        pair_geom2,          eq_type,            eq_obj1id,
+        eq_obj2id,         eq_objtype,          tendon_adr,         tendon_num,
+        tendon_type,       tendon_tensionref,   tendon_matid,       tendon_treenum,
+        tendon_treeid,     tendon_capadr,       tendon_capnum,      tendon_slipadr,
+        tendon_plasticadr, ten_J_rownnz,        ten_J_rowadr,       ten_J_colind,
+        actuator_trntype,  actuator_dyntype,    actuator_gaintype,  actuator_biastype,
+        actuator_ctrladr,  actuator_ctrlnum,    actuator_ctrlspec,  actuator_outadr,
+        actuator_outnum,   actuator_actadr,     actuator_actnum,    actuator_trnid,
+        actuator_history,  actuator_historyadr, actuator_plugin,    sensor_type,
+        sensor_objtype,    sensor_objid,        sensor_reftype,     sensor_refid,
+        sensor_intprm,     sensor_dim,          sensor_adr,         sensor_history,
+        sensor_historyadr, sensor_plugin,       wrap_type,          wrap_objid,
+        cap_tendonid,      plugin,              plugin_stateadr,    plugin_statenum,
+        plugin_attr,       plugin_attradr,      numeric_adr,        numeric_size,
+        text_adr,          text_size,           text_data,          tuple_adr,
+        tuple_size,        tuple_objtype,       tuple_objid,        B_rownnz,
+        B_rowadr,          B_colind,            M_rownnz,           M_rowadr,
+        M_colind,          mapM2M,              D_rownnz,           D_rowadr,
+        D_diag,            D_colind,            mapM2D,             mapD2M
     ]
 }
 
@@ -701,7 +721,7 @@ impl MjModel {
         [mode: 1, bodyid: 1, targetbodyid: 1,
         pos: 3, quat: 4, poscom0: 3,
         pos0: 3, mat0: 9, projection: 1, fovy: 1,
-        ipd: 1, resolution: 2, output: 1, sensorsize: 2, intrinsic: 4],
+        ipd: 1, resolution: 2, output: 1, sensorsize: 2, intrinsic: 4, distortion: mjNDISTCOEF as usize],
         [user: nuser_cam],
         []
     }
@@ -709,8 +729,8 @@ impl MjModel {
     info_method! { Model, joint,
         [r#type: 1, qposadr: 1, dofadr: 1, group: 1,
         limited: 1, actfrclimited: 1, actgravcomp: 1, solref: mjNREF as usize, solimp: mjNIMP as usize,
-        pos: 3, axis: 3, stiffness: 1, stiffnesspoly: mjNPOLY as usize,
-        range: 2, actfrcrange: 2, margin: 1, bodyid: 1, actuatorid: 1],
+        pos: 3, axis: 3, stiffness: 1, stiffnesspoly: mjNPOLY as usize, springyield: 1,
+        range: 2, actfrcrange: 2, margin: 1, plasticadr: 1, bodyid: 1, actuatorid: 1],
         [user: nuser_jnt],
         [qpos0: nq, qpos_spring: nq, jntid: nv,
         dof_bodyid: nv, parentid: nv, dof_treeid: nv, Madr: nv, simplenum: nv, frictionloss: nv,
@@ -735,7 +755,7 @@ impl MjModel {
 
     info_method! { Model, geom,
         [r#type: 1, contype: 1, conaffinity: 1, condim: 1, bodyid: 1, dataid: 1, matid: 1,
-        group: 1, priority: 1, plugin: 1, sameframe: 1, solmix: 1, solref: mjNREF as usize, solimp: mjNIMP as usize, size: 3,
+        group: 1, priority: 1, plugin: 1, sameframe: 1, castshadow: 1, solref: mjNREF as usize, solimp: mjNIMP as usize, size: 3,
         aabb: 6, rbound: 1, pos: 3, quat: 4, friction: 3, margin: 1, gap: 1, surfacevel: 6, adhesion: 1, fluid: mjNFLUID as usize, rgba: 4],
         [user: nuser_geom],
         []
@@ -773,7 +793,7 @@ impl MjModel {
     info_method! { Model, mesh,
         [vertadr: 1, vertnum: 1,
         texcoordadr: 1, faceadr: 1,
-        facenum: 1, graphadr: 1, extrema: 27,
+        facenum: 1, graphadr: 1, extrema: 27, hullvertadr: 1,
         normaladr: 1, normalnum: 1, texcoordnum: 1,
         bvhadr: 1, bvhnum: 1, octadr: 1, octnum: 1,
         pathadr: 1, polynum: 1, polyadr: 1,
@@ -824,10 +844,11 @@ impl MjModel {
     }
 
     info_method! { Model, tendon,
-        [adr: 1, num: 1, matid: 1, actuatorid: 1, group: 1, treenum: 1, treeid: 2,
+        [r#type: 1, tensionref: 1, adr: 1, num: 1, matid: 1, actuatorid: 1, group: 1, treenum: 1, treeid: 2,
+        capadr: 1, capnum: 1, slipadr: 1, plasticadr: 1,
         limited: 1, actfrclimited: 1, width: 1,
         solref_lim: mjNREF as usize, solimp_lim: mjNIMP as usize, solref_fri: mjNREF as usize, solimp_fri: mjNIMP as usize, range: 2, actfrcrange: 2, margin: 1,
-        stiffness: 1, stiffnesspoly: mjNPOLY as usize, damping: 1, dampingpoly: mjNPOLY as usize, armature: 1,
+        stiffness: 1, stiffnesspoly: mjNPOLY as usize, springyield: 1, damping: 1, dampingpoly: mjNPOLY as usize, armature: 1,
         frictionloss: 1, lengthspring: 2, length0: 1, invweight0: 1, J_rownnz: 1, J_rowadr: 1, rgba: 4],
         [user: nuser_tendon],
         [J_colind: nJten]
@@ -853,7 +874,7 @@ impl MjModel {
     info_method! { Model, key,
         [time: 1],
         [qpos: nq, qvel: nv,
-        act: na, mpos: nmocap*3,
+        act: na, plastic: nplastic, mpos: nmocap*3,
         mquat: nmocap*4, ctrl: nu],
         []
     }
@@ -1306,8 +1327,22 @@ impl MjModel {
             has_margin.map(|m| m as i32).unwrap_or(-1)
         ) };
 
-        // Set to zero when the count ends up being negative due to opt.sdf_initpoints being negative.
+        // A negative count means that the pair cannot collide.
         Ok(u32::try_from(count).unwrap_or(0))
+    }
+
+    /// Returns the value of a configuration `attribute` of plugin instance `plugin_id`, or [`None`]
+    /// when the instance or the attribute does not exist. Wraps [`mj_getPluginConfig`].
+    /// # Panics
+    /// Panics when the `attribute` contains '\0' characters or the value is not valid UTF-8.
+    pub fn plugin_config(&self, plugin_id: usize, attribute: &str) -> Option<&str> {
+        let c_attribute = CString::new(attribute).unwrap();
+        let id = i32::try_from(plugin_id).ok()?;
+        // SAFETY: C checks the id, and a non-null result points into the buffers of the model.
+        unsafe {
+            let value = mj_getPluginConfig(self.ffi(), id, c_attribute.as_ptr());
+            (!value.is_null()).then(|| CStr::from_ptr(value).to_str().unwrap())
+        }
     }
 
     /// Returns the name that the type of actuator `id` gives to its control input `input`, an
@@ -1481,14 +1516,13 @@ impl MjModel {
         [ffi] nflexelemdata: MjtSize; "number of element vertex ids in all flexes.";
         [ffi] nflexstiffness: MjtSize; "number of stiffness parameters in all flexes.";
         [ffi] nflexbending: MjtSize; "number of bending parameters in all flexes.";
-        [ffi] nefm0dof: MjtSize; "number of dofs covered by the constant metric factor.";
-        [ffi] nefm0L: MjtSize; "number of non-zeros in the constant metric factor.";
+        [ffi] nflexcell: MjtSize; "number of finite cells or quads in interpolated flexes.";
+        [ffi] nflexcagevert: MjtSize; "number of cage-bound vertices in all shell flexes.";
         [ffi] nefmCvert: MjtSize; "number of sparse metric factor ordering slots.";
         [ffi] nflexelemedge: MjtSize; "number of element edge ids in all flexes.";
         [ffi] nflexshelldata: MjtSize; "number of shell fragment vertex ids in all flexes.";
         [ffi] nflextexcoord: MjtSize; "number of vertices with texture coordinates.";
         [ffi] nJfe: MjtSize; "number of non-zeros in sparse flexedge Jacobian matrix.";
-        [ffi] nJfv: MjtSize; "number of non-zeros in sparse flexvert Jacobian matrix.";
         [ffi] nmesh: MjtSize; "number of meshes.";
         [ffi] nmeshvert: MjtSize; "number of vertices in all meshes.";
         [ffi] nmeshnormal: MjtSize; "number of normals in all meshes.";
@@ -1498,6 +1532,8 @@ impl MjModel {
         [ffi] nmeshpoly: MjtSize; "number of polygons in all meshes.";
         [ffi] nmeshpolyvert: MjtSize; "number of vertices in all polygons.";
         [ffi] nmeshpolymap: MjtSize; "number of polygons in vertex map.";
+        [ffi] nmeshhullvert: MjtSize; "number of hull vertices in all meshes.";
+        [ffi] nmeshhullblk: MjtSize; "number of 4-wide hull edge blocks in all meshes.";
         [ffi] nskin: MjtSize; "number of skins.";
         [ffi] nskinvert: MjtSize; "number of vertices in all skins.";
         [ffi] nskintexvert: MjtSize; "number of vertices with texcoords in all skins.";
@@ -1510,10 +1546,12 @@ impl MjModel {
         [ffi] ntexdata: MjtSize; "number of bytes in texture rgb data.";
         [ffi] nmat: MjtSize; "number of materials.";
         [ffi] npair: MjtSize; "number of predefined geom pairs.";
-        [ffi] nexclude: MjtSize; "number of excluded geom pairs.";
+        [ffi] nexclude: MjtSize; "number of excluded body pairs.";
         [ffi] neq: MjtSize; "number of equality constraints.";
         [ffi] ntendon: MjtSize; "number of tendons.";
         [ffi] nJten: MjtSize; "number of non-zeros in sparse tendon Jacobian matrix.";
+        [ffi] ncap: MjtSize; "number of frictional bends in all tendon paths.";
+        [ffi] nJtenslip: MjtSize; "number of non-zeros in sparse ten_Jslip matrix.";
         [ffi] nwrap: MjtSize; "number of wrap objects in all tendon paths.";
         [ffi] nsensor: MjtSize; "number of sensors.";
         [ffi] nnumeric: MjtSize; "number of numeric custom fields.";
@@ -1548,6 +1586,7 @@ impl MjModel {
         [ffi] nsensordata: MjtSize; "number of mjtNums in sensor data vector.";
         [ffi] npluginstate: MjtSize; "number of mjtNums in plugin state vector.";
         [ffi] nhistory: MjtSize; "number of mjtNums in history buffer.";
+        [ffi] nplastic: MjtSize; "number of mjtNums in plastic state vector.";
         [ffi] narena: MjtSize; "number of bytes in the mjData arena (inclusive of stack).";
         [ffi] nbuffer: MjtSize; "number of bytes in buffer.";
         [ffi] flg_gravcomp: MjtBool; "whether any body has nonzero gravcomp.";
@@ -1607,6 +1646,7 @@ impl MjModel {
         (mut = unsafe) jnt_type: &[MjtJoint [force]; "type of joint"; ffi().njnt],
         (mut = unsafe) jnt_qposadr: &[i32; "start addr in 'qpos' for joint's data"; ffi().njnt],
         (mut = unsafe) jnt_dofadr: &[i32; "start addr in 'qvel' for joint's data"; ffi().njnt],
+        (mut = unsafe) jnt_plasticadr: &[i32; "start addr in plastic state; -1: none"; ffi().njnt],
         (mut = unsafe) jnt_bodyid: &[i32; "id of joint's body"; ffi().njnt],
         (mut = unsafe) jnt_actuatorid: &[i32; "actuator contributing damping / armature"; ffi().njnt],
         jnt_group: &[i32; "group for visibility"; ffi().njnt],
@@ -1619,6 +1659,7 @@ impl MjModel {
         jnt_axis: &[[MjtNum; 3] [force]; "local joint axis"; ffi().njnt],
         jnt_stiffness: &[MjtNum; "linear stiffness coefficient"; ffi().njnt],
         jnt_stiffnesspoly: &[[MjtNum; mjNPOLY as usize] [force]; "high-order stiffness coefficients"; ffi().njnt],
+        jnt_springyield: &[MjtNum; "plastic yield threshold"; ffi().njnt],
         jnt_range: &[[MjtNum; 2] [force]; "joint limits"; ffi().njnt],
         jnt_actfrcrange: &[[MjtNum; 2] [force]; "range of total actuator force"; ffi().njnt],
         jnt_margin: &[MjtNum; "min distance for limit detection"; ffi().njnt],
@@ -1653,7 +1694,7 @@ impl MjModel {
         geom_priority: &[i32; "geom contact priority"; ffi().ngeom],
         (mut = unsafe) geom_plugin: &[i32; "plugin instance id; -1: not in use"; ffi().ngeom],
         geom_sameframe: &[MjtSameFrame [force]; "same frame as body"; ffi().ngeom],
-        geom_solmix: &[MjtNum; "mixing coef for solref/imp in geom pair"; ffi().ngeom],
+        geom_castshadow: &[MjtBool; "does geom cast shadows"; ffi().ngeom],
         geom_solref: &[[MjtNum; mjNREF as usize] [force]; "constraint solver reference: contact"; ffi().ngeom],
         geom_solimp: &[[MjtNum; mjNIMP as usize] [force]; "constraint solver impedance: contact"; ffi().ngeom],
         geom_size: &[[MjtNum; 3] [force]; "geom-specific size parameters"; ffi().ngeom],
@@ -1693,6 +1734,7 @@ impl MjModel {
         cam_output: &[i32; "output types (MjtCamOutBit bit flags)"; ffi().ncam],
         cam_sensorsize: &[[f32; 2] [force]; "sensor size: length [width, height]"; ffi().ncam],
         cam_intrinsic: &[[f32; 4] [force]; "[focal length; principal point]"; ffi().ncam],
+        cam_distortion: &[[f32; mjNDISTCOEF as usize] [force]; "lens distortion coefficients"; ffi().ncam],
         light_mode: &[MjtCamLight [force]; "light tracking mode"; ffi().nlight],
         (mut = unsafe) light_bodyid: &[i32; "id of light's body"; ffi().nlight],
         (mut = unsafe) light_targetbodyid: &[i32; "id of targeted body; -1: none"; ffi().nlight],
@@ -1719,7 +1761,6 @@ impl MjModel {
         flex_conaffinity: &[i32; "flex contact affinity"; ffi().nflex],
         (mut = unsafe) flex_condim: &[i32; "contact dimensionality (1, 3, 4, 6)"; ffi().nflex],
         flex_priority: &[i32; "flex contact priority"; ffi().nflex],
-        flex_solmix: &[MjtNum; "mix coef for solref/imp in contact pair"; ffi().nflex],
         flex_solref: &[[MjtNum; mjNREF as usize] [force]; "constraint solver reference: contact"; ffi().nflex],
         flex_solimp: &[[MjtNum; mjNIMP as usize] [force]; "constraint solver impedance: contact"; ffi().nflex],
         flex_friction: &[[MjtNum; 3] [force]; "friction for (slide, spin, roll)"; ffi().nflex],
@@ -1727,12 +1768,16 @@ impl MjModel {
         flex_gap: &[MjtNum; "additional contact detection buffer"; ffi().nflex],
         flex_selfcollide: &[MjtFlexSelf [force]; "self collision mode"; ffi().nflex],
         flex_activelayers: &[i32; "number of active element layers, 3D only"; ffi().nflex],
-        flex_passive: &[i32; "passive collisions enabled"; ffi().nflex],
+        flex_adhesion: &[MjtNum; "peak adhesive stress (N/m^2)"; ffi().nflex],
+        (mut = unsafe) flex_adhesionside: &[i32; "adhesive side: 0: both, 1: +n, 2: -n"; ffi().nflex],
+        (mut = unsafe) flex_ipc: &[MjtBool; "enable IPC for this flex"; ffi().nflex],
         (mut = unsafe) flex_dim: &[i32; "1: lines, 2: triangles, 3: tetrahedra"; ffi().nflex],
-        (mut = unsafe) flex_matid: &[i32; "material id for rendering"; ffi().nflex],
+        (mut = unsafe) flex_matid: &[i32; "material id for rendering"; ffi().nflexelem],
         flex_group: &[i32; "group for visibility"; ffi().nflex],
-        (mut = unsafe) flex_interp: &[i32; "interpolation (0: vertex, 1: nodes)"; ffi().nflex],
+        (mut = unsafe) flex_interp: &[i32; "interpolation (0: vertex, >0: volume, <0: shell)"; ffi().nflex],
         (mut = unsafe) flex_cellnum: &[[i32; 3] [force]; "finite cell num per dimension"; ffi().nflex],
+        (mut = unsafe) flex_celladr: &[i32; "first cell/quad address; -1: not interpolated"; ffi().nflex],
+        (mut = unsafe) flex_cagevertadr: &[i32; "first cage-bound vertex address; -1: none"; ffi().nflex],
         (mut = unsafe) flex_nodeadr: &[i32; "first node address"; ffi().nflex],
         (mut = unsafe) flex_nodenum: &[i32; "number of nodes"; ffi().nflex],
         (mut = unsafe) flex_vertadr: &[i32; "first vertex address"; ffi().nflex],
@@ -1745,14 +1790,18 @@ impl MjModel {
         (mut = unsafe) flex_stiffnessadr: &[i32; "stiffness matrix address"; ffi().nflex],
         (mut = unsafe) flex_elemedgeadr: &[i32; "first element edge id address"; ffi().nflex],
         (mut = unsafe) flex_bendingadr: &[i32; "first bending data address"; ffi().nflex],
+        (mut = unsafe) flex_plasticadr: &[i32; "plastic state address; -1: elastic"; ffi().nflex],
+        (mut = unsafe) flex_plasticmode: &[i32; "plastic state bits; 1: bend, 2: stretch"; ffi().nflex],
         (mut = unsafe) flex_shellnum: &[i32; "number of shells"; ffi().nflex],
         (mut = unsafe) flex_shelldataadr: &[i32; "first shell data address"; ffi().nflex],
         (mut = unsafe) flex_texcoordadr: &[i32; "address in flex_texcoord; -1: none"; ffi().nflex],
         (mut = unsafe) flex_nodebodyid: &[i32; "node body ids"; ffi().nflexnode],
         (mut = unsafe) flex_vertbodyid: &[i32; "vertex body ids"; ffi().nflexvert],
-        (mut = unsafe) flex_vertedgeadr: &[i32; "first edge address"; ffi().nflexvert],
-        (mut = unsafe) flex_vertedgenum: &[i32; "number of edges"; ffi().nflexvert],
-        (mut = unsafe) flex_vertedge: &[[i32; 2] [force]; "edge indices"; ffi().nflexedge],
+        (mut = unsafe) flex_vertcell: &[i32; "finite cell index for vertex; -1: none"; ffi().nflexvert],
+        (mut = unsafe) flex_cellempty: &[MjtBool; "is finite cell empty (pruned)"; ffi().nflexcell],
+        (mut = unsafe) flex_cagediag: &[MjtBool; "shell quad diagonal split (0: 0-2, 1: 1-3)"; ffi().nflexcell],
+        (mut = unsafe) flex_vertnode: &[[i32; 4] [force]; "4 local cage node ids per bound vertex"; ffi().nflexcagevert],
+        flex_vertweight: &[[MjtNum; 4] [force]; "4 linear cage weights per bound vertex"; ffi().nflexcagevert],
         (mut = unsafe) flex_edge: &[[i32; 2] [force]; "edge vertex ids (2 per edge)"; ffi().nflexedge],
         (mut = unsafe) flex_edgeflap: &[[i32; 2] [force]; "adjacent vertex ids (dim=2 only)"; ffi().nflexedge],
         (mut = unsafe) flex_elem: &[i32; "element vertex ids (dim+1 per elem)"; ffi().nflexelemdata],
@@ -1762,25 +1811,22 @@ impl MjModel {
         (mut = unsafe) flex_shell: &[i32; "shell fragment vertex ids (dim per frag)"; ffi().nflexshelldata],
         flex_vert: &[[MjtNum; 3] [force]; "vertex positions in local body frames"; ffi().nflexvert],
         flex_vert0: &[[MjtNum; 3] [force]; "vertex positions in qpos0 on [0, 1]^d"; ffi().nflexvert],
-        flex_vertmetric: &[[MjtNum; 4] [force]; "inverse of reference shape matrix"; ffi().nflexvert],
         flex_node: &[[MjtNum; 3] [force]; "node positions in local body frames"; ffi().nflexnode],
         flex_node0: &[[MjtNum; 3] [force]; "Cartesian node positions in qpos0"; ffi().nflexnode],
         flexedge_length0: &[MjtNum; "edge lengths in qpos0"; ffi().nflexedge],
         flexedge_invweight0: &[MjtNum; "edge inv. weight in qpos0"; ffi().nflexedge],
+        flexvert_weight0: &[MjtNum; "vertex contact quadrature weights"; ffi().nflexvert],
+        flexelem_weight0: &[MjtNum; "element contact quadrature weights"; ffi().nflexelem],
         flex_radius: &[MjtNum; "radius around primitive element"; ffi().nflex],
         flex_size: &[[MjtNum; 3] [force]; "vertex bounding box half sizes in qpos0"; ffi().nflex],
         (mut = unsafe) flex_stiffness: &[MjtNum; "finite element stiffness matrix"; ffi().nflexstiffness],
         (mut = unsafe) flex_bending: &[MjtNum; "bending stiffness"; ffi().nflexbending],
-        (mut = unsafe) efm0_dofid: &[i32; "constant metric factor row->dof address"; ffi().nefm0dof],
-        (mut = unsafe) efm0_L_rownnz: &[i32; "constant metric factor row nonzeros"; ffi().nefm0dof],
-        (mut = unsafe) efm0_L_rowadr: &[i32; "constant metric factor row addresses"; ffi().nefm0dof],
-        (mut = unsafe) efm0_L_colind: &[i32; "constant metric factor column indices"; ffi().nefm0L],
-        efm0_L: &[MjtNum; "factor of M + (dt^2+dt*d)*K_bend"; ffi().nefm0L],
         (mut = unsafe) efmC_perm: &[i32; "sparse factor order: vertex dof or -1"; ffi().nefmCvert],
         flex_damping: &[MjtNum; "Rayleigh's damping coefficient"; ffi().nflex],
         flex_edgestiffness: &[MjtNum; "edge stiffness"; ffi().nflex],
         flex_edgedamping: &[MjtNum; "edge damping"; ffi().nflex],
-        flex_edgeequality: &[i32; "0: none, 1: edges, 2: vertices, 3: strain"; ffi().nflex],
+        flex_yield: &[[MjtNum; 2] [force]; "yield strain (stretch, bend); 0: elastic"; ffi().nflex],
+        flex_edgeequality: &[i32; "0: none, 1: edges, 3: strain"; ffi().nflex],
         (mut = unsafe) flex_rigid: &[MjtBool; "are all vertices in the same body"; ffi().nflex],
         flexedge_rigid: &[MjtBool; "are both edge vertices in same body"; ffi().nflexedge],
         (mut = unsafe) flex_centered: &[MjtBool; "are all vertex coordinates (0,0,0)"; ffi().nflex],
@@ -1790,9 +1836,6 @@ impl MjModel {
         (mut = unsafe) flexedge_J_rownnz: &[i32; "number of non-zeros in Jacobian row"; ffi().nflexedge],
         (mut = unsafe) flexedge_J_rowadr: &[i32; "row start address in colind array"; ffi().nflexedge],
         (mut = unsafe) flexedge_J_colind: &[i32; "column indices in sparse Jacobian"; ffi().nJfe],
-        (mut = unsafe) flexvert_J_rownnz: &[[i32; 2] [force]; "number of non-zeros in Jacobian row"; ffi().nflexvert],
-        (mut = unsafe) flexvert_J_rowadr: &[[i32; 2] [force]; "row start address in colind array"; ffi().nflexvert],
-        (mut = unsafe) flexvert_J_colind: &[[i32; 2] [force]; "column indices in sparse Jacobian"; ffi().nJfv],
         flex_rgba: &[[f32; 4] [force]; "rgba when material is omitted"; ffi().nflex],
         flex_texcoord: &[[f32; 2] [force]; "vertex texture coordinates"; ffi().nflextexcoord],
         (mut = unsafe) mesh_vertadr: &[i32; "first vertex address"; ffi().nmesh],
@@ -1809,6 +1852,7 @@ impl MjModel {
         (mut = unsafe) mesh_texcoordnum: &[i32; "number of texcoord"; ffi().nmesh],
         (mut = unsafe) mesh_graphadr: &[i32; "graph data address; -1: no graph"; ffi().nmesh],
         (mut = unsafe) mesh_extrema: &[[i32; 27] [force]; "extremum vertices in 3x3x3 directions"; ffi().nmesh],
+        (mut = unsafe) mesh_hullvertadr: &[i32; "hull vertex address; -1: no hull blocks"; ffi().nmesh],
         mesh_vert: &[[f32; 3] [force]; "vertex positions for all meshes"; ffi().nmeshvert],
         mesh_normal: &[[f32; 3] [force]; "normals for all meshes"; ffi().nmeshnormal],
         mesh_texcoord: &[[f32; 2] [force]; "vertex texcoords for all meshes"; ffi().nmeshtexcoord],
@@ -1816,6 +1860,9 @@ impl MjModel {
         (mut = unsafe) mesh_facenormal: &[[i32; 3] [force]; "normal face data"; ffi().nmeshface],
         (mut = unsafe) mesh_facetexcoord: &[[i32; 3] [force]; "texture face data"; ffi().nmeshface],
         (mut = unsafe) mesh_graph: &[i32; "convex graph data"; ffi().nmeshgraph],
+        (mut = unsafe) mesh_hullblk: &[[i32; 2] [force]; "hull vertex block [start, end)"; ffi().nmeshhullvert],
+        mesh_hulledge_vert: &[[f32; 12] [force]; "4-wide SoA neighbor coordinates (x4, y4, z4)"; ffi().nmeshhullblk],
+        (mut = unsafe) mesh_hulledge_id: &[[i32; 4] [force]; "4-wide neighbor local ids"; ffi().nmeshhullblk],
         mesh_scale: &[[MjtNum; 3] [force]; "scaling applied to asset vertices"; ffi().nmesh],
         mesh_pos: &[[MjtNum; 3] [force]; "translation applied to asset vertices"; ffi().nmesh],
         mesh_quat: &[[MjtNum; 4] [force]; "rotation applied to asset vertices"; ffi().nmesh],
@@ -1900,9 +1947,15 @@ impl MjModel {
         (mut = unsafe) tendon_num: &[i32; "number of objects in tendon's path"; ffi().ntendon],
         (mut = unsafe) tendon_matid: &[i32; "material id for rendering"; ffi().ntendon],
         (mut = unsafe) tendon_actuatorid: &[i32; "actuator contributing damping / armature"; ffi().ntendon],
+        (mut = unsafe) tendon_type: &[MjtTendon [force]; "type of tendon"; ffi().ntendon],
+        (mut = unsafe) tendon_tensionref: &[MjtTendonRef [force]; "tension reference rule"; ffi().ntendon],
         tendon_group: &[i32; "group for visibility"; ffi().ntendon],
         (mut = unsafe) tendon_treenum: &[i32; "number of trees along tendon's path"; ffi().ntendon],
         (mut = unsafe) tendon_treeid: &[[i32; 2] [force]; "first two trees along tendon's path"; ffi().ntendon],
+        (mut = unsafe) tendon_capadr: &[i32; "start addr of frictional bends; -1: none"; ffi().ntendon],
+        (mut = unsafe) tendon_capnum: &[i32; "number of frictional bends"; ffi().ntendon],
+        (mut = unsafe) tendon_slipadr: &[i32; "start addr in ten_Jslip; -1: none"; ffi().ntendon],
+        (mut = unsafe) tendon_plasticadr: &[i32; "start addr in plastic state; -1: none"; ffi().ntendon],
         (mut = unsafe) ten_J_rownnz: &[i32; "number of non-zeros in Jacobian row"; ffi().ntendon],
         (mut = unsafe) ten_J_rowadr: &[i32; "row start address in colind array"; ffi().ntendon],
         (mut = unsafe) ten_J_colind: &[i32; "column indices in sparse Jacobian"; ffi().nJten],
@@ -1918,6 +1971,7 @@ impl MjModel {
         tendon_margin: &[MjtNum; "min distance for limit detection"; ffi().ntendon],
         tendon_stiffness: &[MjtNum; "linear stiffness coefficient"; ffi().ntendon],
         tendon_stiffnesspoly: &[[MjtNum; mjNPOLY as usize] [force]; "high-order stiffness coefficients"; ffi().ntendon],
+        tendon_springyield: &[MjtNum; "plastic yield threshold"; ffi().ntendon],
         tendon_damping: &[MjtNum; "linear damping coefficient"; ffi().ntendon],
         tendon_dampingpoly: &[[MjtNum; mjNPOLY as usize] [force]; "high-order damping coefficients"; ffi().ntendon],
         tendon_armature: &[MjtNum; "inertia associated with tendon velocity"; ffi().ntendon],
@@ -1928,7 +1982,9 @@ impl MjModel {
         tendon_rgba: &[[f32; 4] [force]; "rgba when material is omitted"; ffi().ntendon],
         (mut = unsafe) wrap_type: &[MjtWrap [force]; "wrap object type"; ffi().nwrap],
         (mut = unsafe) wrap_objid: &[i32; "object id: geom, site, joint"; ffi().nwrap],
-        (mut = unsafe) wrap_prm: &[MjtNum; "divisor, joint coef, or site id"; ffi().nwrap],
+        (mut = unsafe) wrap_prm: &[MjtNum; "divisor, joint coef, site id, or winding"; ffi().nwrap],
+        (mut = unsafe) wrap_capstan: &[MjtNum; "capstan friction coefficient"; ffi().nwrap],
+        (mut = unsafe) cap_tendonid: &[i32; "tendon id of frictional bend"; ffi().ncap],
         (mut = unsafe) actuator_trntype: &[MjtTrn [force]; "transmission type"; ffi().nactuator],
         (mut = unsafe) actuator_dyntype: &[MjtDyn [force]; "dynamics type"; ffi().nactuator],
         (mut = unsafe) actuator_gaintype: &[MjtGain [force]; "gain type"; ffi().nactuator],
@@ -2044,6 +2100,7 @@ impl MjModel {
             key_qpos: &[[MjtNum; ffi().nq] [force]; "key position"; ffi().nkey],
             key_qvel: &[[MjtNum; ffi().nv] [force]; "key velocity"; ffi().nkey],
             key_act: &[[MjtNum; ffi().na] [force]; "key activation"; ffi().nkey],
+            key_plastic: &[[MjtNum; ffi().nplastic] [force]; "key plastic state"; ffi().nkey],
             key_mpos: &[[MjtNum; ffi().nmocap * 3] [force]; "key mocap position"; ffi().nkey],
             key_mquat: &[[MjtNum; ffi().nmocap * 4] [force]; "key mocap quaternion"; ffi().nkey],
             key_ctrl: &[[MjtNum; ffi().nu] [force]; "key control"; ffi().nkey],
@@ -2134,6 +2191,7 @@ info_with_view!(Model, camera,
      [cam_] output: i32,
 	 [cam_] sensorsize: f32,
 	 [cam_] intrinsic: f32,
+	 [cam_] distortion: f32,
 	 [cam_] user: MjtNum],
 	[[cam_] bodyid: i32,
 	 [cam_] targetbodyid: i32,
@@ -2161,7 +2219,7 @@ info_with_view!(Model, geom,
 	 [geom_] conaffinity: i32,
 	 [geom_] group: i32,
 	 [geom_] priority: i32, [geom_] sameframe: MjtSameFrame [force],
-	 [geom_] solmix: MjtNum, [geom_] solref: MjtNum,
+	 [geom_] castshadow: MjtBool, [geom_] solref: MjtNum,
 	 [geom_] solimp: MjtNum, [geom_] size: MjtNum,
 	 [geom_] aabb: MjtNum,
 	 [geom_] rbound: MjtNum, [geom_] pos: MjtNum,
@@ -2190,7 +2248,7 @@ info_with_view!(Model, joint,
 	 [jnt_] solref: MjtNum, [jnt_] solimp: MjtNum,
 	 [jnt_] pos: MjtNum,
      [jnt_] axis: MjtNum, [jnt_] stiffness: MjtNum,
-     [jnt_] stiffnesspoly: MjtNum,
+     [jnt_] stiffnesspoly: MjtNum, [jnt_] springyield: MjtNum,
      [jnt_] range: MjtNum, [jnt_] actfrcrange: MjtNum, [jnt_] margin: MjtNum,
      [jnt_] user: MjtNum,
      [dof_] frictionloss: MjtNum, [dof_] armature: MjtNum,
@@ -2201,7 +2259,7 @@ info_with_view!(Model, joint,
      [dof_] simplenum: i32],
 	[[jnt_] r#type: MjtJoint [force],
      [jnt_] qposadr: i32,
-     [jnt_] dofadr: i32, [jnt_] bodyid: i32, [jnt_] actuatorid: i32,
+     [jnt_] dofadr: i32, [jnt_] plasticadr: i32, [jnt_] bodyid: i32, [jnt_] actuatorid: i32,
      dof_bodyid: i32, [dof_] jntid: i32,
      [dof_] parentid: i32, dof_treeid: i32,
      [dof_] Madr: i32],
@@ -2256,6 +2314,7 @@ info_with_view!(Model, mesh,
 	 [mesh_] facenum: i32,
 	 [mesh_] graphadr: i32,
 	 [mesh_] extrema: i32,
+	 [mesh_] hullvertadr: i32,
 	 [mesh_] normaladr: i32,
 	 [mesh_] normalnum: i32,
 	 [mesh_] texcoordnum: i32,
@@ -2346,13 +2405,17 @@ info_with_view!(Model, tendon,
 	 [tendon_] range: MjtNum, [tendon_] actfrcrange: MjtNum, [tendon_] margin: MjtNum,
 	 [tendon_] stiffness: MjtNum,
 	 [tendon_] stiffnesspoly: MjtNum,
+	 [tendon_] springyield: MjtNum,
 	 [tendon_] damping: MjtNum,
 	 [tendon_] dampingpoly: MjtNum,
 	 [tendon_] armature: MjtNum,
 	 [tendon_] frictionloss: MjtNum, [tendon_] lengthspring: MjtNum,
 	 [tendon_] length0: MjtNum, [tendon_] invweight0: MjtNum,
 	 [tendon_] user: MjtNum, [tendon_] rgba: f32],
-	[[tendon_] matid: i32, [tendon_] actuatorid: i32, [tendon_] treenum: i32, [tendon_] treeid: i32,
+	[[tendon_] r#type: MjtTendon [force], [tendon_] tensionref: MjtTendonRef [force],
+	 [tendon_] capadr: i32, [tendon_] capnum: i32,
+	 [tendon_] slipadr: i32, [tendon_] plasticadr: i32,
+	 [tendon_] matid: i32, [tendon_] actuatorid: i32, [tendon_] treenum: i32, [tendon_] treeid: i32,
 	 [tendon_] adr: i32, [tendon_] num: i32,
      [ten_] J_rownnz: i32, [ten_] J_rowadr: i32, [ten_] J_colind: i32],
 	[]);
@@ -2381,6 +2444,7 @@ info_with_view!(Model, key,
 	 [key_] qpos: MjtNum,
 	 [key_] qvel: MjtNum,
 	 [key_] act: MjtNum,
+	 [key_] plastic: MjtNum,
 	 [key_] mpos: MjtNum,
 	 [key_] mquat: MjtNum,
 	 [key_] ctrl: MjtNum],
@@ -4522,20 +4586,19 @@ mod tests {
         assert!( model.try_max_contacts(999, geom2, Some(true)).is_err());
     }
 
-    /// A negative `sdf_initpoints` must not wrap to a huge contact count.
+    /// The deprecated `sdf_initpoints` option must not change the contact capacity of an SDF pair.
     #[test]
-    fn test_max_contacts_negative_sdf_initpoints() {
+    fn test_max_contacts_ignores_sdf_initpoints() {
         let mut model = MjModel::from_xml_string(EXAMPLE_MODEL).unwrap();
         let geom1 = model.name_to_id(MjtObjBase::mjOBJ_GEOM, "green_sphere").unwrap();
         let geom2 = model.name_to_id(MjtObjBase::mjOBJ_GEOM, "ball2").unwrap();
         // SAFETY: mj_maxContact reads only the type, and the model is never simulated.
         unsafe { model.geom_type_mut()[geom1] = MjtGeomBase::mjGEOM_SDF; }
 
-        model.opt_mut().sdf_initpoints = 7;
-        assert_eq!(model.max_contacts(geom1, geom2, None), 7);
-
-        model.opt_mut().sdf_initpoints = -1;
-        assert_eq!(model.max_contacts(geom1, geom2, None), 0);
+        for initpoints in [7, -1] {
+            model.opt_mut().sdf_initpoints = initpoints;
+            assert_eq!(model.max_contacts(geom1, geom2, None), mjMAXCONPAIR);
+        }
     }
 
     /// Drives the generated sanitizer probes over every dynamic array of |MjModel|. See the

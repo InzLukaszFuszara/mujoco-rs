@@ -58,7 +58,7 @@ const MODEL_VIS_SYNC_WARNING: &str = "[WARNING] Visualization options not synced
 const MODEL_STAT_SYNC_WARNING: &str = "[WARNING] Statistics not synced!";
 
 /// Maps [`MjtRndFlag`](crate::wrappers::mj_visualization::MjtRndFlag) to their string
-const GL_EFFECT_MAP: [&str; 11] = [
+const GL_EFFECT_MAP: [&str; 12] = [
     "Shadow",
     "Wireframe",
     "Reflection",
@@ -69,7 +69,8 @@ const GL_EFFECT_MAP: [&str; 11] = [
     "Depth",
     "Segment",
     "ID color",
-    "Cull face"
+    "Cull face",
+    "Post-processing"
 ];
 const _: () = assert!(GL_EFFECT_MAP.len() == crate::mujoco_c::mjtRndFlag_::mjNRNDFLAG as usize);
 
@@ -159,6 +160,19 @@ const CONE_MAP: [&str; 2] = [
     "Elliptic"
 ];
 
+/// Maps the friction mixing rules of contact pairs to their string representations
+const FRICMIX_MAP: [&str; 3] = [
+    "Maximum",
+    "Geometric",
+    "Minimum"
+];
+
+/// Maps the solver parameter mixing rules of contact pairs to their string representations
+const SOLMIX_MAP: [&str; 2] = [
+    "Average",
+    "Series"
+];
+
 /// Maps Jacobian types to their string representations
 const JACOBIAN_MAP: [&str; 3] = [
     "Dense",
@@ -206,7 +220,9 @@ const ENABLE_FLAGS: &[(&str, MjtEnableBit)] = &[
     ("Inverse Discrete", MjtEnableBit::mjENBL_INVDISCRETE),
     ("Sleep", MjtEnableBit::mjENBL_SLEEP),
     ("DiagExact", MjtEnableBit::mjENBL_DIAGEXACT),
-    ("IPC", MjtEnableBit::mjENBL_IPC)
+    ("IPC", MjtEnableBit::mjENBL_IPC),
+    ("Speculative", MjtEnableBit::mjENBL_SPECULATIVE),
+    ("Primal Noslip", MjtEnableBit::mjENBL_PRIMALNOSLIP)
 ];
 const _: () = assert!(ENABLE_FLAGS.len() == crate::mujoco_c::mjtEnableBit::mjNENABLE as usize);
 
@@ -629,6 +645,34 @@ impl ViewerUI {
                             options.cone = cone_idx as i32;
                             ui.end_row();
 
+                            ui.label(RichText::new("Friction mix").font(MAIN_FONT));
+                            let current_fricmix = FRICMIX_MAP.get(options.fricmix as usize).copied().unwrap_or("Unknown");
+                            let mut fricmix_idx = options.fricmix as usize;
+                            egui::ComboBox::from_id_salt("fricmix_combo")
+                                .selected_text(current_fricmix)
+                                .width(combo_width)
+                                .show_ui(ui, |ui| {
+                                    for (i, fricmix_name) in FRICMIX_MAP.iter().enumerate() {
+                                        ui.selectable_value(&mut fricmix_idx, i, *fricmix_name);
+                                    }
+                                });
+                            options.fricmix = fricmix_idx as i32;
+                            ui.end_row();
+
+                            ui.label(RichText::new("Solver mix").font(MAIN_FONT));
+                            let current_solmix = SOLMIX_MAP.get(options.solmix as usize).copied().unwrap_or("Unknown");
+                            let mut solmix_idx = options.solmix as usize;
+                            egui::ComboBox::from_id_salt("solmix_combo")
+                                .selected_text(current_solmix)
+                                .width(combo_width)
+                                .show_ui(ui, |ui| {
+                                    for (i, solmix_name) in SOLMIX_MAP.iter().enumerate() {
+                                        ui.selectable_value(&mut solmix_idx, i, *solmix_name);
+                                    }
+                                });
+                            options.solmix = solmix_idx as i32;
+                            ui.end_row();
+
                             ui.label(RichText::new("Jacobian").font(MAIN_FONT));
                             let current_jacobian = JACOBIAN_MAP.get(options.jacobian as usize).copied().unwrap_or("Unknown");
                             let mut jacobian_idx = options.jacobian as usize;
@@ -722,13 +766,7 @@ impl ViewerUI {
 
                                 ui.add(
                                     RowScalar::new("SDF Iter", &mut options.sdf_iterations, 1.0)
-                                        .range(1..=i32::MAX)
-                                );
-                                ui.end_row();
-
-                                ui.add(
-                                    RowScalar::new("SDF Init", &mut options.sdf_initpoints, 1.0)
-                                        .range(0..=i32::MAX)
+                                        .range(0..=3)
                                 );
                                 ui.end_row();
 

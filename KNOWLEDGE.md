@@ -1,0 +1,55 @@
+# Project knowledge
+
+This file gives the rules of the project. Read it before you change the crate.
+
+| File | Content |
+|---|---|
+| `ROADMAP.md` | Each MuJoCo 4.2 function, its Rust name, its target version, and the milestones |
+| `VISUAL.md` | The rules for visual tests of the viewer |
+| `.claude/rules/` | The detailed code and documentation conventions |
+| `docs/guide/source/changelog/` | The changes of each release |
+
+## Scope
+
+- MuJoCo-rs wraps MuJoCo 4.2. Do not add functionality that MuJoCo 4.2 does not have.
+- `ROADMAP.md` is the plan. If you wrap a function, change its status and its Rust name there.
+- A change to the public API that breaks user code needs a new major version.
+
+## Code
+
+- Write idiomatic Rust, and follow `.claude/rules/coding-conventions.md`.
+- Do not run `cargo fmt`. The project formats its code by hand.
+- Do not edit `src/mujoco_c.rs`. The `ffi-regenerate` feature writes it, and only on request.
+- Give each public item a doc comment. Name the C function that the item wraps.
+- A safe function must be sound for each input. Otherwise, mark it `unsafe` and state the contract.
+
+## Checks
+
+1. Run `cargo clippy --all-targets --features "viewer-ui renderer-winit-fallback"`. Fix each warning.
+2. Write unit tests for new code. Run them once.
+3. If a test fails, run only that test again after the fix.
+4. If you change the viewer, do the visual test in `VISUAL.md`.
+5. Start each example after a MuJoCo update. A model that was valid can become invalid.
+
+## Token use
+
+- Read only the lines that you need, and limit the output of commands.
+- Do not repeat a check when no file changed.
+- Look at one contact sheet of screenshots instead of many single screenshots.
+
+## Visual tests
+
+`VISUAL.md` gives the rules for visual tests. The script `visual-tests/run.py` starts the viewer,
+and sends mouse and keyboard events. It takes one screenshot after each event. An AI then looks at
+the sequence and describes each step as INFO, WARNING or ERROR.
+
+## Known limits of the 4.2 update
+
+- The safety class of the new index fields comes from the headers. It is conservative: a write to
+  such a field is `unsafe`.
+- The `mujoco/` submodule and the C++ viewer still use the earlier MuJoCo version.
+
+## Licence
+
+The project keeps its dual licence, MIT or Apache-2.0, and the copyright notice in `LICENSE`.
+New files use the same licence. MuJoCo code has the Apache-2.0 licence.

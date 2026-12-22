@@ -1,5 +1,5 @@
 //! Utilities for model editing purposes.
-use std::ffi::{CStr, CString};
+use std::ffi::{c_int, CStr, CString};
 
 use super::{MjSpec, MjsBody, MjsFrame, SpecElement};
 use crate::util::{checked_c_len, string_from_c};
@@ -26,6 +26,21 @@ pub(crate) unsafe fn read_mjs_string<'a>(string: *const mjString) -> &'a str {
         // SAFETY: `ptr` points into the buffer of the C++ std::string, valid for `'a`.
         unsafe { CStr::from_ptr(ptr) }.to_str().unwrap()
     }
+}
+
+/// Reads the entry `index` of an MJS string vector (C++). Returns [`None`] when `index` is out of
+/// bounds.
+///
+/// # Safety
+/// `source` must point to a valid `mjStringVec` object that outlives `'a`.
+///
+/// # Panics
+/// When the entry is not valid UTF-8, a panic occurs.
+pub(crate) unsafe fn read_mjs_vec_string<'a>(source: *const mjStringVec, index: c_int) -> Option<&'a str> {
+    // SAFETY: `source` is valid per the contract, and MuJoCo checks `index`.
+    let ptr = unsafe { mjs_getInStringVec(source, index) };
+    // SAFETY: a non-null `ptr` points into the buffer of the C++ std::string, valid for `'a`.
+    (!ptr.is_null()).then(|| unsafe { CStr::from_ptr(ptr) }.to_str().unwrap())
 }
 
 /// Writes to a `destination` MJS string (C++) from a `source` `&str`.
@@ -792,6 +807,17 @@ macro_rules! vec_string_set_append {
     ($($name:ident; $comment:expr);* $(;)?) => {paste::paste!{
         $(
             #[doc = concat!(
+                "Returns an iterator over the entries of ", $comment,
+                " Wraps [`mjs_getInStringVec`].\n",
+                "# Panics\n",
+                "Iteration panics when an entry is not valid UTF-8."
+            )]
+            pub fn $name(&self) -> impl Iterator<Item = &str> {
+                // SAFETY: self.$name is a valid mjStringVec pointer for the lifetime of self.
+                (0..).map_while(|i| unsafe { read_mjs_vec_string(self.ffi().$name, i) })
+            }
+
+            #[doc = concat!(
                 "Splits the `", stringify!($name), "` and put the split text as ", $comment,
                 "\n",
                 "# Panics\n",
@@ -818,6 +844,17 @@ macro_rules! vec_string_set_append {
     // Indexed variant: the vector is pre-sized with one entry per enum variant, so an entry is
     // set by index rather than appended.
     ($name:ident[$role_ty:ty; $len:expr] => $singular:ident; $comment:expr $(;)?) => {paste::paste!{
+        #[doc = concat!(
+            "Returns the entry at index `role` in `", stringify!($name), "`, or [`None`] when ",
+            "the vector has no such entry. Wraps [`mjs_getInStringVec`].\n",
+            "# Panics\n",
+            "Panics when the entry is not valid UTF-8."
+        )]
+        pub fn $singular(&self, role: $role_ty) -> Option<&str> {
+            // SAFETY: self.$name is a valid mjStringVec pointer for the lifetime of self.
+            unsafe { read_mjs_vec_string(self.ffi().$name, role as c_int) }
+        }
+
         #[doc = concat!(
             "Sets the entry at index `role` in `", stringify!($name), "` to `name`. ",
             $comment,
