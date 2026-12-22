@@ -8,6 +8,10 @@
 - The ``cpp-viewer`` feature works with MuJoCo 4.2.0. The changes to MuJoCo that it needs are now a patch in
   ``patches/``, because the ``mujoco/`` submodule holds an older version. See :ref:`static_linking`.
 
+.. rubric:: Other changes
+
+- The package name is ``mujoco-rs_ai``, because this is a fork. The import name is still ``mujoco_rs``.
+
 8.3.0 (MuJoCo 4.2.0)
 ======================
 

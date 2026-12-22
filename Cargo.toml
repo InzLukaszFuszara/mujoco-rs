@@ -10,17 +10,17 @@ rust-version = "1.95"
 unnecessary_lazy_evaluations = "allow"
 
 [package]
-name = "mujoco-rs"
+name = "mujoco-rs_ai"
 version = "8.3.1+mj-4.2.0"
 edition = "2024"
 license.workspace = true
-description = "A high-level Rust wrapper around the MuJoCo C library, with a native viewer (re-)written in Rust."
+description = "A high-level Rust wrapper around the MuJoCo 4.2 C library, with a native viewer. Unofficial fork of mujoco-rs."
 readme = "README.md"
-repository.workspace = true
+repository = "https://github.com/InzLukaszFuszara/mujoco-rs"
 keywords = ["MuJoCo", "Viewer", "Bindings", "Wrapper"]
 categories = ["simulation", "science::robotics", "api-bindings"]
-homepage = "https://crates.io/crates/mujoco-rs"
-documentation = "https://docs.rs/mujoco-rs/"
+homepage = "https://github.com/InzLukaszFuszara/mujoco-rs"
+documentation = "https://docs.rs/mujoco-rs_ai/"
 rust-version.workspace = true
 
 exclude = [
@@ -46,6 +46,10 @@ exclude = [
     "VISUAL.md",
     "visual-tests/",
 ]
+
+# The import name stays `mujoco_rs`, as in the original crate.
+[lib]
+name = "mujoco_rs"
 
 [package.metadata.docs.rs]
 all-features = true

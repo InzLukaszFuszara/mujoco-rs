@@ -1,12 +1,17 @@
 # MuJoCo-rs
-[![Guide](https://img.shields.io/badge/Guide-book-white)](https://mujoco-rs.readthedocs.io/en/v8.3.x/)
-[![docs.rs](https://img.shields.io/docsrs/mujoco-rs/8.3.1)](https://docs.rs/mujoco-rs/8.3.1/mujoco_rs/)
-[![CI](https://img.shields.io/github/actions/workflow/status/davidhozic/mujoco-rs/tests.yml?label=CI)](https://github.com/davidhozic/mujoco-rs/actions)
-[![Crates.io](https://img.shields.io/crates/v/mujoco-rs.svg)](https://crates.io/crates/mujoco-rs)
+[![Guide](https://img.shields.io/badge/Guide-book-white)](https://github.com/InzLukaszFuszara/mujoco-rs/tree/main/docs/guide/source)
+[![docs.rs](https://img.shields.io/docsrs/mujoco-rs_ai/8.3.1)](https://docs.rs/mujoco-rs_ai/8.3.1/mujoco_rs/)
+[![CI](https://img.shields.io/github/actions/workflow/status/InzLukaszFuszara/mujoco-rs/tests.yml?label=CI)](https://github.com/InzLukaszFuszara/mujoco-rs/actions)
+[![Crates.io](https://img.shields.io/crates/v/mujoco-rs_ai.svg)](https://crates.io/crates/mujoco-rs_ai)
+
+> [!NOTE]
+> `mujoco-rs_ai` is an unofficial fork of [`mujoco-rs`](https://github.com/davidhozic/mujoco-rs) by David Hozic.
+> It adds MuJoCo 4.2 and was written with the help of AI. The original author does not maintain it.
+> The import name is still `mujoco_rs`, so do not use both crates in one project.
 
 > [!IMPORTANT]
 > **Upgrading from 7.x to 8.x?** The 8.0.0 release updated MuJoCo to 4.2.0.
-> Read the [migration guide](https://mujoco-rs.readthedocs.io/en/v8.3.x/migration.html)
+> Read the [migration guide](https://github.com/InzLukaszFuszara/mujoco-rs/blob/main/docs/guide/source/migration.rst)
 > before upgrading.
 
 MuJoCo bindings and high-level wrappers for the Rust programming language. Includes a Rust-native viewer and also
@@ -16,8 +21,8 @@ bindings to a modified C++ one.
 
 ## Documentation
 More detailed documentation is available at the:
-- [**API docs**](https://docs.rs/mujoco-rs/8.3.1/mujoco_rs/)
-- [**Guide book**](https://mujoco-rs.readthedocs.io/en/v8.3.x/)
+- [**API docs**](https://docs.rs/mujoco-rs_ai/8.3.1/mujoco_rs/)
+- [**Guide book**](https://github.com/InzLukaszFuszara/mujoco-rs/tree/main/docs/guide/source)
 
 ## MuJoCo version
 This library uses FFI bindings to MuJoCo **4.2.0**.
@@ -26,7 +31,7 @@ This library uses FFI bindings to MuJoCo **4.2.0**.
 Rust version 1.95 or newer is required.
 
 ## Installation
-For installation, see the [**guide book**](https://mujoco-rs.readthedocs.io/en/v8.3.x/installation.html).
+For installation, see the [**guide book**](https://github.com/InzLukaszFuszara/mujoco-rs/blob/main/docs/guide/source/installation.rst).
 
 ### Missing library errors
 The guide book also contains information on how to **configure MuJoCo**.
@@ -34,7 +39,7 @@ MuJoCo-rs cannot fully configure it itself due to MuJoCo being a shared C librar
 **load-time errors** about **missing libraries**.
 
 Information on how to configure MuJoCo and resolve these issues is available
-[here](https://mujoco-rs.readthedocs.io/en/v8.3.x/installation.html#mujoco).
+[here](https://github.com/InzLukaszFuszara/mujoco-rs/blob/main/docs/guide/source/installation.rst#mujoco).
 
 ## Main features
 MuJoCo-rs tries to stay close to MuJoCo's C API, with a few additional features for ease of use.
@@ -70,7 +75,7 @@ Optional Cargo features can be enabled:
     This also allows users to add custom [`egui`](https://docs.rs/egui/0.36.1/egui/) widgets to the viewer.
 
 - ``cpp-viewer``: enables the Rust wrapper around the C++ MuJoCo viewer.
-  This requires static linking to a modified fork of MuJoCo, as described in [installation](https://mujoco-rs.readthedocs.io/en/v8.3.x/installation.html#static-linking).
+  This requires static linking to a patched MuJoCo, as described in [installation](https://github.com/InzLukaszFuszara/mujoco-rs/blob/main/docs/guide/source/installation.rst#static-linking).
 - ``renderer``: enables offscreen rendering for writing RGB and
   depth data to memory or file.
 
@@ -88,26 +93,26 @@ Optional Cargo features can be enabled:
   - The environment variable ``MUJOCO_DOWNLOAD_DIR`` must be
     set to the absolute path of the download location.
   - Downloaded MuJoCo library is still a shared library. See
-    [installation](https://mujoco-rs.readthedocs.io/en/v8.3.x/installation.html#mujoco)
+    [installation](https://github.com/InzLukaszFuszara/mujoco-rs/blob/main/docs/guide/source/installation.rst#mujoco)
     for information on complete configuration.
   - **Cross-OS downloads are not supported** (e.g. a Windows target from a Linux host).
 
 By default, no optional features are enabled. Enable the features you need explicitly
-(e.g. ``cargo add mujoco-rs --features "viewer-ui renderer-winit-fallback"``).
+(e.g. ``cargo add mujoco-rs_ai --features "viewer-ui renderer-winit-fallback"``).
 
 On macOS, the visualization features (``viewer`` and ``renderer``) do not work without
 patching the ``glutin`` dependency. See
-[installation](https://mujoco-rs.readthedocs.io/en/v8.3.x/installation.html#macos-glutin-patch)
+[installation](https://github.com/InzLukaszFuszara/mujoco-rs/blob/main/docs/guide/source/installation.rst#macos-glutin-patch)
 for instructions.
 
 
 ## Example
 This example requires the ``viewer`` or the ``viewer-ui`` feature
-(``cargo add mujoco-rs --features viewer``).
+(``cargo add mujoco-rs_ai --features viewer``).
 It launches the viewer and prints the coordinates
 of a moving ball to the terminal.
 Other examples are available in the
-[``examples/``](https://github.com/davidhozic/mujoco-rs/tree/v8.3.x/examples) directory.
+[``examples/``](https://github.com/InzLukaszFuszara/mujoco-rs/tree/main/examples) directory.
 
 ```rust
 //! Example of using views.

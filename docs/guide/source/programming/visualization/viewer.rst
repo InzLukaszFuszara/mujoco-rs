@@ -19,7 +19,7 @@ Rust-native 3D viewer
 .. note::
 
     The viewer requires the ``viewer`` Cargo feature (not enabled by default).
-    Enable it with: ``cargo add mujoco-rs --features viewer``
+    Enable it with: ``cargo add mujoco-rs_ai --features viewer``
     (or ``viewer-ui`` for UI support).
 
 The Rust-native 3D viewer, enabled by the ``viewer`` feature, supports visualization of the 3D scene, as well as interaction via mouse and keyboard.
