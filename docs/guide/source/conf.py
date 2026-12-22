@@ -53,7 +53,7 @@ rst_epilog = f"""
 
 
 extlinks = {
-    "mujoco_rs_docs": (f"https://docs.rs/mujoco-rs/{release}/%s", "%s")
+    "mujoco_rs_docs": (f"https://docs.rs/mujoco-rs_ai/{release}/%s", "%s")
 }
 
 

@@ -6,7 +6,7 @@
 .. note::
 
     The renderer requires the ``renderer`` Cargo feature (not enabled by default).
-    Enable it with: ``cargo add mujoco-rs --features renderer``
+    Enable it with: ``cargo add mujoco-rs_ai --features renderer``
     (add ``renderer-winit-fallback`` on Windows/macOS or when offscreen rendering is unavailable).
 
 Unlike the :ref:`mj_rust_viewer`, which displays the simulation's 3D scene in a window,

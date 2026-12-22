@@ -22,13 +22,13 @@ MuJoCo-rs can be added to your project like so:
 
   ::
 
-    cargo add mujoco-rs
+    cargo add mujoco-rs_ai
 
 - **With** visualization/rendering support:
 
   ::
 
-    cargo add mujoco-rs --features "viewer-ui renderer-winit-fallback"
+    cargo add mujoco-rs_ai --features "viewer-ui renderer-winit-fallback"
 
 .. note::
 
@@ -89,7 +89,7 @@ you can either tell MuJoCo-rs to download MuJoCo automatically or you can downlo
 
         ::
 
-            cargo add mujoco-rs --features "auto-download-mujoco"
+            cargo add mujoco-rs_ai --features "auto-download-mujoco"
 
         Then, set the environment variable ``MUJOCO_DOWNLOAD_DIR`` to the **absolute path**
         into which the MuJoCo library will be extracted. Note that a subdirectory will

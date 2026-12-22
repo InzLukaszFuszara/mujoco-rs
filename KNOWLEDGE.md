@@ -77,3 +77,9 @@ the sequence and describes each step as INFO, WARNING or ERROR.
 
 The project keeps its dual licence, MIT or Apache-2.0, and the copyright notice in `LICENSE`.
 New files use the same licence. MuJoCo code has the Apache-2.0 licence.
+
+## Publication
+
+- The crates.io package is `mujoco-rs_ai`, and the library name stays `mujoco_rs`.
+- `mujoco-rs-derive` is not published again. The package uses version 0.1.0 of the original author. If you
+  change `mujoco-rs-derive/`, publish it under a new name first.

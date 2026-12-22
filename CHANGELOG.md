@@ -1,1 +1,1 @@
-The changelog is available [here](https://mujoco-rs.readthedocs.io/en/v8.0.x/changelog.html).
+The changelog is available [here](https://github.com/InzLukaszFuszara/mujoco-rs/blob/main/docs/guide/source/changelog.rst).
