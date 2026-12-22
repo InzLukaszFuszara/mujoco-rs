@@ -69,7 +69,7 @@ impl<'vfs> MjResource<'vfs> {
         Ok(unsafe { slice::from_raw_parts(buffer.cast(), length) })
     }
 
-    /// Full name of the resource.
+    /// Full name of the resource. On Windows, MuJoCo can change the path separators.
     ///
     /// # Panics
     /// Panics if the name is not valid UTF-8.
@@ -187,13 +187,15 @@ mod tests {
     #[test]
     fn test_write_and_read_from_disk() {
         let name = format!("mujoco_rs_resource_{}.txt", std::process::id());
-        let path = temp_dir().join(&name);
+        let path = temp_dir().join(name);
         assert_eq!(write_resource(&path, b"hello", None).unwrap(), 5);
 
         let mut resource = MjResource::open(&path, None, None).unwrap();
         assert_eq!(resource.read().unwrap(), b"hello");
-        assert_eq!(resource.name(), path.to_str().unwrap());
-        assert_eq!(resource.directory(), &path.to_str().unwrap()[..path.to_str().unwrap().len() - name.len()]);
+        // Paths compare equal on Windows with either separator.
+        assert_eq!(Path::new(resource.name()), path);
+        assert_eq!(Path::new(resource.directory()), path.parent().unwrap());
+        assert!(resource.directory().ends_with(['/', '\\']));
         assert_eq!(resource.compare_timestamp(&resource.timestamp()), Ordering::Equal);
         assert_ne!(resource.compare_timestamp(""), Ordering::Equal);
         drop(resource);
