@@ -1507,6 +1507,26 @@ impl MjModel {
         Ok(())
     }
 
+    /// Returns the first buffer in `history` whose cursor slot is outside `0..nsample`, as
+    /// `(kind, id, nsample)`, or `None` when every cursor is valid.
+    ///
+    /// The cursor sits at offset 1 of each buffer, after the user slot.
+    pub(crate) fn history_cursor_fault(&self, history: &[MjtNum]) -> Option<(&'static str, usize, usize)> {
+        let fault = |kind, spec: &[[i32; 2]], adr: &[i32]| {
+            spec.iter().zip(adr).enumerate().find_map(|(id, (sample, &address))| {
+                let nsample = sample[0];
+                if nsample <= 0 || address < 0 {
+                    return None;
+                }
+                let cursor = *history.get(address as usize + 1)?;
+                let valid = cursor.fract() == 0.0 && cursor >= 0.0 && cursor <= f64::from(nsample - 1);
+                (!valid).then_some((kind, id, nsample as usize))
+            })
+        };
+        fault("actuator", self.actuator_history(), self.actuator_historyadr())
+            .or_else(|| fault("sensor", self.sensor_history(), self.sensor_historyadr()))
+    }
+
     /// Returns the layout of this model, which the compatibility checks compare.
     pub fn layout(&self) -> &Arc<MjModelLayout> {
         self.layout.get_or_init(|| Arc::new(MjModelLayout::from(self)))

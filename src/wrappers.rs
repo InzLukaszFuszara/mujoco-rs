@@ -11,9 +11,11 @@ pub mod mj_editing;
 pub mod mj_option;
 pub mod mj_plugin;
 pub mod mj_cache;
+pub mod mj_batch;
 pub mod mj_model;
 pub mod mj_data;
 pub mod mj_sdf;
+pub mod mj_ui;
 
 pub mod fun;
 
@@ -29,6 +31,8 @@ pub use mj_logging::*;
 pub use mj_plugin::*;
 pub use mj_option::*;
 pub use mj_cache::*;
+pub use mj_batch::*;
 pub use mj_model::*;
 pub use mj_data::*;
 pub use mj_sdf::*;
+pub use mj_ui::*;

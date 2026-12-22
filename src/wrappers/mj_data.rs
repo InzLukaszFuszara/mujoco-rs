@@ -1748,7 +1748,7 @@ impl<M: ModelType> MjData<M> {
             mj_setState(self.model.ffi(), self.ffi_mut(), state.as_ptr(), spec as i32);
         }
         if let Some(previous) = previous
-            && let Some((kind, id, nsample)) = self.history_cursor_fault()
+            && let Some((kind, id, nsample)) = self.model.history_cursor_fault(self.history())
         {
             // SAFETY: `previous` is this data's own history buffer, saved above, so it is exactly
             // `nhistory` long and holds values MuJoCo itself wrote.
@@ -1757,28 +1757,6 @@ impl<M: ModelType> MjData<M> {
         }
         Ok(())
     }
-
-    /// Returns the first history buffer whose cursor slot is outside `0..nsample`, as
-    /// `(kind, id, nsample)`, or `None` when every cursor is valid.
-    ///
-    /// The cursor sits at offset 1 of each buffer, after the user slot.
-    fn history_cursor_fault(&self) -> Option<(&'static str, usize, usize)> {
-        let history = self.history();
-        let fault = |kind, spec: &[[i32; 2]], adr: &[i32]| {
-            spec.iter().zip(adr).enumerate().find_map(|(id, (sample, &address))| {
-                let nsample = sample[0];
-                if nsample <= 0 || address < 0 {
-                    return None;
-                }
-                let cursor = *history.get(address as usize + 1)?;
-                let valid = cursor.fract() == 0.0 && cursor >= 0.0 && cursor <= f64::from(nsample - 1);
-                (!valid).then_some((kind, id, nsample as usize))
-            })
-        };
-        fault("actuator", self.model.actuator_history(), self.model.actuator_historyadr())
-            .or_else(|| fault("sensor", self.model.sensor_history(), self.model.sensor_historyadr()))
-    }
-
 
     /// Convert sparse inertia matrix into full (i.e. dense) matrix. Wraps [`mj_fullM`].
     ///

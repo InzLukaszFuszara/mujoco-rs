@@ -613,6 +613,65 @@ impl fmt::Display for MjResourceError {
 
 impl std::error::Error for MjResourceError {}
 
+/// Errors that can occur when using a batch of simulations.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum MjBatchError {
+    /// MuJoCo could not create the batch. Contains MuJoCo's error message.
+    CreationFailed(String),
+    /// The batch has no field with this name.
+    UnknownField(String),
+    /// The element type does not have the size of the elements of the field.
+    ElementSizeMismatch {
+        /// Name of the field.
+        field: String,
+        /// Size of an element of the field in bytes.
+        expected: usize,
+        /// Size of the element type that was supplied, in bytes.
+        got: usize,
+    },
+    /// A buffer or a list has the wrong length.
+    LengthMismatch {
+        /// Descriptive name of the parameter.
+        name: &'static str,
+        /// Expected number of elements.
+        expected: usize,
+        /// Actual number of elements.
+        got: usize,
+    },
+    /// A model is not compatible with the model of the batch.
+    IncompatibleModel {
+        /// Layout of the batch's model.
+        batch: Arc<MjModelLayout>,
+        /// Layout of the other model.
+        other: Arc<MjModelLayout>,
+    },
+    /// The simulations run on the models of the caller.
+    CallerModels,
+    /// The batch has model fields with one value per simulation.
+    ExpandedFields,
+}
+
+impl fmt::Display for MjBatchError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::CreationFailed(msg) => write!(f, "could not create the batch: {msg}"),
+            Self::UnknownField(name) => write!(f, "the batch has no field \"{name}\""),
+            Self::ElementSizeMismatch { field, expected, got } => write!(
+                f, "elements of \"{field}\" have {expected} bytes, got a type of {got} bytes"
+            ),
+            Self::LengthMismatch { name, expected, got } => {
+                write!(f, "{name} has wrong length: expected {expected}, got {got}")
+            }
+            Self::IncompatibleModel { .. } => write!(f, "incompatible model"),
+            Self::CallerModels => write!(f, "the batch runs on the models of the caller"),
+            Self::ExpandedFields => write!(f, "the batch has model fields with one value per simulation"),
+        }
+    }
+}
+
+impl std::error::Error for MjBatchError {}
+
 /// Errors that can occur when loading or registering MuJoCo plugins.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
