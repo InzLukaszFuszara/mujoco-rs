@@ -82,6 +82,13 @@ pub enum MjDataError {
     },
     /// The contact buffer is full; no more contacts can be added.
     ContactBufferFull,
+    /// MuJoCo failed to compute the length range of an actuator.
+    LengthRangeFailed {
+        /// The zero-based index of the actuator.
+        id: usize,
+        /// The message that MuJoCo reports.
+        message: String,
+    },
     /// A filesystem path argument contains invalid UTF-8.
     InvalidUtf8Path,
     /// A file I/O operation failed.
@@ -128,6 +135,9 @@ impl fmt::Display for MjDataError {
             Self::ContactBufferFull => {
                 write!(f, "contact buffer is full")
             }
+            Self::LengthRangeFailed { id, message } => {
+                write!(f, "length range of actuator {id} failed: {message}")
+            }
             Self::InvalidUtf8Path => {
                 write!(f, "path contains invalid UTF-8")
             }
@@ -139,6 +149,33 @@ impl fmt::Display for MjDataError {
 }
 
 impl std::error::Error for MjDataError {}
+
+
+/// Failures of the quadratic program solver [`MjQp::solve`](crate::wrappers::fun::MjQp::solve).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MjQpError {
+    /// The matrix `H` is not positive semidefinite.
+    NotPositiveSemidefinite,
+    /// No point satisfies all the constraints.
+    Infeasible,
+    /// The objective has no lower bound.
+    Unbounded,
+    /// The solver reached its iteration limit.
+    IterationLimit,
+}
+
+impl fmt::Display for MjQpError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::NotPositiveSemidefinite => "the matrix H is not positive semidefinite",
+            Self::Infeasible => "the constraints are infeasible",
+            Self::Unbounded => "the objective is unbounded",
+            Self::IterationLimit => "the solver reached its iteration limit",
+        })
+    }
+}
+
+impl std::error::Error for MjQpError {}
 
 
 /// Errors that can occur in 3-D scene and visualization operations

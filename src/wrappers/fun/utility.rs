@@ -1,8 +1,10 @@
 //! Module containing safe wrappers around utility functions.
-use crate::wrappers::mj_model::MjtGeomBase;
+use crate::wrappers::mj_model::{MjtGeomBase, MjtObj, MjtObjBase};
+use crate::wrappers::mj_data::MjtWarning;
 use crate::wrappers::mj_primitive::*;
 use crate::util::checked_c_len;
 use crate::mujoco_c;
+use std::ffi::{CStr, CString};
 use std::ptr;
 
 /* Manually added */
@@ -730,6 +732,151 @@ pub fn mju_sigmoid(x: MjtNum) -> MjtNum  {
 }
 
 
+/// Converts a contact force to the pyramid representation, for a contact of dimension
+/// `force.len()`. Wraps [`mju_encodePyramid`](mujoco_c::mju_encodePyramid).
+///
+/// # Panics
+/// - Panics if `force` has fewer than 2 elements.
+/// - Panics if `pyramid` does not have `2 * (force.len() - 1)` elements, or `mu` does not have
+///   `force.len() - 1` elements.
+pub fn mju_encode_pyramid(pyramid: &mut [MjtNum], force: &[MjtNum], mu: &[MjtNum]) {
+    let dim = force.len();
+    assert!(dim >= 2);
+    assert!(mu.len() == dim - 1 && pyramid.len() == 2 * (dim - 1));
+    // SAFETY: the lengths are checked above.
+    unsafe { mujoco_c::mju_encodePyramid(pyramid.as_mut_ptr(), force.as_ptr(), mu.as_ptr(), checked_c_len(dim)) }
+}
+
+/// Converts the pyramid representation to a contact force, for a contact of dimension
+/// `force.len()`. Wraps [`mju_decodePyramid`](mujoco_c::mju_decodePyramid).
+///
+/// # Panics
+/// The same conditions as for [`mju_encode_pyramid`].
+pub fn mju_decode_pyramid(force: &mut [MjtNum], pyramid: &[MjtNum], mu: &[MjtNum]) {
+    let dim = force.len();
+    assert!(dim >= 2);
+    assert!(mu.len() == dim - 1 && pyramid.len() == 2 * (dim - 1));
+    // SAFETY: the lengths are checked above.
+    unsafe { mujoco_c::mju_decodePyramid(force.as_mut_ptr(), pyramid.as_ptr(), mu.as_ptr(), checked_c_len(dim)) }
+}
+
+/// Returns the name of an object type, or [`None`] when the type has no name.
+/// Wraps [`mju_type2Str`](mujoco_c::mju_type2Str).
+pub fn mju_type_2_str(type_: MjtObj) -> Option<&'static str> {
+    // SAFETY: C returns null or a static ASCII string.
+    unsafe {
+        let name = mujoco_c::mju_type2Str(type_ as i32);
+        (!name.is_null()).then(|| CStr::from_ptr(name).to_str().unwrap())
+    }
+}
+
+/// Returns the object type with the given name, or [`None`] for an unknown name.
+/// Wraps [`mju_str2Type`](mujoco_c::mju_str2Type).
+///
+/// # Panics
+/// When the `name` contains '\0' characters, a panic occurs.
+pub fn mju_str_2_type(name: &str) -> Option<MjtObjBase> {
+    let c_name = CString::new(name).unwrap();
+    // SAFETY: c_name is a valid C string.
+    let id = unsafe { mujoco_c::mju_str2Type(c_name.as_ptr()) };
+    // SAFETY: C returns 0 for an unknown name, and otherwise the value of an object type that the
+    // base enum holds.
+    (id > 0 && id < MjtObj::mjNOBJECT as i32).then(|| unsafe { std::mem::transmute::<i32, MjtObjBase>(id) })
+}
+
+/// Returns a human-readable number of bytes with a letter suffix.
+/// Wraps [`mju_writeNumBytes`](mujoco_c::mju_writeNumBytes).
+pub fn mju_write_num_bytes(nbytes: usize) -> String {
+    // SAFETY: C returns a thread-local buffer, which is copied before the next call.
+    unsafe { CStr::from_ptr(mujoco_c::mju_writeNumBytes(nbytes)) }.to_string_lossy().into_owned()
+}
+
+/// Returns the message of a warning type. Wraps [`mju_warningText`](mujoco_c::mju_warningText).
+pub fn mju_warning_text(warning: MjtWarning, info: usize) -> String {
+    // SAFETY: C returns a thread-local buffer, which is copied before the next call.
+    unsafe { CStr::from_ptr(mujoco_c::mju_warningText(warning as i32, info)) }.to_string_lossy().into_owned()
+}
+
+/// Returns `true` when all elements of `vec` are zero. Wraps [`mju_isZero`](mujoco_c::mju_isZero).
+///
+/// # Panics
+/// Panics if `vec` has more than [`i32::MAX`] elements.
+pub fn mju_is_zero(vec: &[MjtNum]) -> bool {
+    // SAFETY: pointer and length come from a valid slice.
+    unsafe { mujoco_c::mju_isZero(vec.as_ptr(), checked_c_len(vec.len())) != 0 }
+}
+
+/// Returns a sample of the standard normal distribution, and writes a second independent sample to
+/// `num2`. Wraps [`mju_standardNormal`](mujoco_c::mju_standardNormal).
+pub fn mju_standard_normal(num2: Option<&mut MjtNum>) -> MjtNum {
+    // SAFETY: the pointer is null or valid.
+    unsafe { mujoco_c::mju_standardNormal(num2.map_or(ptr::null_mut(), |num2| num2)) }
+}
+
+/// Sorts `list` in increasing order. Wraps [`mju_insertionSort`](mujoco_c::mju_insertionSort).
+///
+/// # Panics
+/// Panics if `list` has more than [`i32::MAX`] elements.
+pub fn mju_insertion_sort(list: &mut [MjtNum]) {
+    // SAFETY: pointer and length come from a valid slice.
+    unsafe { mujoco_c::mju_insertionSort(list.as_mut_ptr(), checked_c_len(list.len())) }
+}
+
+/// Sorts `list` in increasing order. Wraps [`mju_insertionSortInt`](mujoco_c::mju_insertionSortInt).
+///
+/// # Panics
+/// Panics if `list` has more than [`i32::MAX`] elements.
+pub fn mju_insertion_sort_int(list: &mut [i32]) {
+    // SAFETY: pointer and length come from a valid slice.
+    unsafe { mujoco_c::mju_insertionSortInt(list.as_mut_ptr(), checked_c_len(list.len())) }
+}
+
+/// Generates the element-wise conversions between number types.
+macro_rules! convert_number_slices {
+    ($($name:ident => $c_name:ident: $from:ty => $to:ty;)*) => {
+        $(
+            #[doc = concat!(
+                "Converts the elements of `vec` from [`", stringify!($from), "`] to [`", stringify!($to),
+                "`]. Wraps [`", stringify!($c_name), "`](mujoco_c::", stringify!($c_name), ").\n\n",
+                "# Panics\n",
+                "- Panics if `res` and `vec` have different lengths.\n",
+                "- Panics if `res` has more than [`i32::MAX`] elements."
+            )]
+            pub fn $name(res: &mut [$to], vec: &[$from]) {
+                assert!(res.len() == vec.len());
+                // SAFETY: both slices have the same bounded length.
+                unsafe { mujoco_c::$c_name(res.as_mut_ptr(), vec.as_ptr(), checked_c_len(res.len())) }
+            }
+        )*
+    };
+}
+
+convert_number_slices! {
+    mju_f_2_n => mju_f2n: f32    => MjtNum;
+    mju_n_2_f => mju_n2f: MjtNum => f32;
+    mju_d_2_n => mju_d2n: f64    => MjtNum;
+    mju_n_2_d => mju_n2d: MjtNum => f64;
+}
+
+/// Intersects a ray with a skin. Returns the distance to the nearest intersection, or -1 without
+/// one, and writes the id of the nearest vertex to `vertid`.
+/// Wraps [`mju_raySkin`](mujoco_c::mju_raySkin).
+///
+/// # Panics
+/// Panics if `face` or `vert` has more than [`i32::MAX`] elements.
+///
+/// # Safety
+/// Every entry of `face` must lie in `0..vert.len()`, because C does not check it.
+pub unsafe fn mju_ray_skin(
+    face: &[[i32; 3]], vert: &[[f32; 3]], pnt: &[MjtNum; 3], vec: &[MjtNum; 3], vertid: Option<&mut i32>
+) -> MjtNum {
+    // SAFETY: the counts match the slices, and the caller upholds the vertex ids.
+    unsafe { mujoco_c::mju_raySkin(
+        checked_c_len(face.len()), checked_c_len(vert.len()),
+        face.as_ptr().cast(), vert.as_ptr().cast(), pnt, vec, vertid.map_or(ptr::null_mut(), |id| id)
+    ) }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::assert_relative_eq;
@@ -1202,5 +1349,58 @@ mod tests {
     #[should_panic(expected = "base must be 2 or more")]
     fn test_mju_halton_base_one_panics() {
         let _ = mju_halton(1, 1);
+    }
+
+    #[test]
+    fn test_pyramid_round_trip() {
+        const FORCE: [MjtNum; 3] = [10.0, 2.0, -3.0];
+        const MU: [MjtNum; 2] = [0.8, 0.5];
+        let (mut pyramid, mut force) = ([0.0; 4], [0.0; 3]);
+        mju_encode_pyramid(&mut pyramid, &FORCE, &MU);
+        assert_relative_eq!(pyramid.iter().sum::<MjtNum>(), FORCE[0], epsilon = 1e-12);
+        mju_decode_pyramid(&mut force, &pyramid, &MU);
+        for (got, expected) in force.iter().zip(&FORCE) {
+            assert_relative_eq!(*got, *expected, epsilon = 1e-12);
+        }
+    }
+
+    #[test]
+    fn test_text_conversions() {
+        assert_eq!(mju_type_2_str(MjtObj::mjOBJ_GEOM), Some("geom"));
+        assert_eq!(mju_str_2_type("geom"), Some(MjtObjBase::mjOBJ_GEOM));
+        assert_eq!(mju_str_2_type("nope"), None);
+        // Every named object type must survive the round trip through the base enum.
+        for name in ["body", "xbody", "joint", "site", "camera", "tendon", "actuator", "key", "plugin"] {
+            assert_eq!(mju_type_2_str(mju_str_2_type(name).unwrap().into()), Some(name));
+        }
+        assert_eq!(mju_write_num_bytes(2048), "2K");
+        assert!(mju_warning_text(MjtWarning::mjWARN_CONTACTFULL, 7).contains('7'));
+    }
+
+    #[test]
+    fn test_sort_zero_and_number_conversions() {
+        let (mut list, mut ints) = ([3.0, -1.0, 2.0], [5, 4, -6]);
+        mju_insertion_sort(&mut list);
+        mju_insertion_sort_int(&mut ints);
+        assert_eq!((list, ints), ([-1.0, 2.0, 3.0], [-6, 4, 5]));
+        assert!(mju_is_zero(&[0.0; 3]) && !mju_is_zero(&[0.0, 1e-300]));
+
+        let mut single = [0.0f32; 2];
+        mju_n_2_f(&mut single, &[0.1, 2.0]);
+        assert_eq!(single, [0.1f32, 2.0]);
+        let mut second = MjtNum::NAN;
+        assert!(mju_standard_normal(Some(&mut second)).is_finite() && second.is_finite());
+    }
+
+    #[test]
+    fn test_ray_skin_hits_a_triangle() {
+        const VERT: [[f32; 3]; 3] = [[0.0, 0.0, 1.0], [4.0, 0.0, 1.0], [0.0, 4.0, 1.0]];
+        let mut vertex = -1;
+        // SAFETY: the face refers to the three vertices.
+        let distance = unsafe {
+            mju_ray_skin(&[[0, 1, 2]], &VERT, &[3.0, 0.5, 0.0], &[0.0, 0.0, 1.0], Some(&mut vertex))
+        };
+        assert_relative_eq!(distance, 1.0, epsilon = 1e-9);
+        assert_eq!(vertex, 1);
     }
 }

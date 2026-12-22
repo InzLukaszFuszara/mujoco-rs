@@ -21,6 +21,9 @@ use std::path::Path;
 use std::fmt::Debug;
 use std::fs::File;
 
+mod dynamics;
+pub use dynamics::{MjInverseFdOutput, MjTransitionFdOutput};
+
 /*******************************************/
 // Types
 /// State component elements as integer bitflags and several convenient combinations of these flags. Used by
@@ -110,7 +113,7 @@ impl<M: ModelType> MjData<M> {
     /// # Notes
     /// This method only validates the model memory layout.
     /// **Not all model parameters are safe (for correct simulation) to change at runtime.**
-    /// See [here](https://mujoco.readthedocs.io/en/3.17.0/programming/simulation.html#mjmodel-changes)
+    /// See [here](https://mujoco.readthedocs.io/en/4.2.0/programming/simulation.html#mjmodel-changes)
     /// to see what parameters can be changed.
     /// 
     /// If `M` implements [`ModelTypeMut`], prefer
@@ -163,13 +166,13 @@ impl<M: ModelType> MjData<M> {
     }
 
     info_method! { Data, [model], body, [
-        xfrc_applied: 6, xpos: 3, xquat: 4, xmat: 9, xipos: 3, ximat: 9, subtree_com: 3, cinert: 10,
+        xfrc_applied: 6, xpos: 3, xquat: 4, xmat: 9, xipos: 3, xiquat: 4, ximat: 9, subtree_com: 3, cinert: 10,
         crb: 10, cvel: 6, subtree_linvel: 3, subtree_angmom: 3, cacc: 6, cfrc_int: 6, cfrc_ext: 6,
         awake: 1
     ], [], []}
     info_method! { Data, [model], camera, [xpos: 3, xmat: 9], [], []}
-    info_method! { Data, [model], geom, [xpos: 3, xmat: 9], [], []}
-    info_method! { Data, [model], site, [xpos: 3, xmat: 9], [], []}
+    info_method! { Data, [model], geom, [xpos: 3, xquat: 4, xmat: 9], [], []}
+    info_method! { Data, [model], site, [xpos: 3, xquat: 4, xmat: 9], [], []}
     info_method! { Data, [model], light, [xpos: 3, xdir: 3], [], []}
 
     info_method! { Data, [model], actuator,
@@ -230,7 +233,7 @@ impl<M: ModelType> MjData<M> {
 
 
     info_method! { Data, [model], tendon,
-        [wrapadr: 1, wrapnum: 1, efcadr: 1, length: 1, velocity: 1],
+        [wrapadr: 1, wrapnum: 1, efcadr: 1, length: 1, velocity: 1, tref: 1],
         [],
         [J: nJten]
     }
@@ -671,11 +674,11 @@ impl<M: ModelType> MjData<M> {
         unsafe { mj_referenceConstraint(self.model.ffi(), self.ffi_mut()) }
     }
 
-    /// Compute efc_state, efc_force, qfrc_constraint, and (optionally) cone Hessians.
+    /// Compute efc_state, efc_force and qfrc_constraint.
     /// If cost is not `None`, set `*cost = s(jar)` where `jar = Jac*qacc - aref`.
     /// # Errors
     /// Returns [`MjDataError::BufferTooSmall`] if `jar.len() < nefc` (buffer too small).
-    pub fn constraint_update(&mut self, jar: &[MjtNum], cost: Option<&mut MjtNum>, flg_cone_hessian: bool) -> Result<(), MjDataError> {
+    pub fn constraint_update(&mut self, jar: &[MjtNum], cost: Option<&mut MjtNum>) -> Result<(), MjDataError> {
         let nefc = self.ffi().nefc as usize;
         if jar.len() < nefc {
             return Err(MjDataError::BufferTooSmall { name: "jar", got: jar.len(), needed: nefc });
@@ -683,8 +686,7 @@ impl<M: ModelType> MjData<M> {
 
         unsafe { mj_constraintUpdate(
             self.model.ffi(), self.ffi_mut(),
-            jar.as_ptr(), cost.map_or(ptr::null_mut(), |x| x as *mut MjtNum),
-            flg_cone_hessian as i32
+            jar.as_ptr(), cost.map_or(ptr::null_mut(), |x| x as *mut MjtNum)
         ) };
 
         Ok(())
@@ -1915,10 +1917,11 @@ impl<M: ModelType> MjData<M> {
         [ffi] nJ: i32; "number of non-zeros in constraint Jacobian.";
         [ffi] nefmK: i32; "number of non-zeros in effective-stiffness CSR.";
         [ffi] nefmcon: i32; "packed length of the contact rank-1 rows.";
+        [ffi] nefmconK: i32; "size of efm_conK (packed aggregated contact CSR).";
         [ffi] nefmT: i32; "number of tendons with terms in the metric.";
         [ffi] nefmA: i32; "number of actuators with terms in the metric.";
-        [ffi] nefmdof: i32; "number of 3x3 blocks in the effective-metric preconditioner.";
-        [ffi] nefmL: i32; "size of efm_L (9*nefmdof plus optional Cholesky or island tail).";
+        [ffi] nefmdof: i32; "number of covered vertex triples in the effective metric.";
+        [ffi] nefmL: i32; "size of efm_L (packed Cholesky factor or island lists).";
         [ffi] nY: i32; "number of non-zeros in constraint inverse inertia square root.";
         [ffi] nA: i32; "number of non-zeros in constraint inverse inertia matrix.";
         [ffi] nisland: i32; "number of detected constraint islands.";
@@ -1982,7 +1985,7 @@ impl<M: ModelTypeMut> MjData<M> {
     /// (e.g., timestep, gravity) without having to rebuild the simulation.
     ///
     /// **Not all model parameters are safe to change at runtime.**
-    /// See [MuJoCo's documentation](https://mujoco.readthedocs.io/en/3.17.0/programming/simulation.html#mjmodel-changes)
+    /// See [MuJoCo's documentation](https://mujoco.readthedocs.io/en/4.2.0/programming/simulation.html#mjmodel-changes)
     /// for a list of parameters that are safe to change.
     ///
     /// Only available when the inner model type `M` implements [`ModelTypeMut`]
@@ -2074,7 +2077,7 @@ impl<M: ModelTypeMut> MjData<M> {
     /// 
     /// # Note
     /// MuJoCo aborts the process through `mjERROR` when the model is inconsistent.
-    /// See [MuJoCo's documentation](https://mujoco.readthedocs.io/en/3.17.0/programming/simulation.html#mjmodel-changes)
+    /// See [MuJoCo's documentation](https://mujoco.readthedocs.io/en/4.2.0/programming/simulation.html#mjmodel-changes)
     /// for information about safety of model changes.
     pub fn set_const(&mut self) {
         // SAFETY: All modifications are local to the owned data.
@@ -2112,6 +2115,7 @@ impl<M: ModelType> MjData<M> {
         (mut = unsafe) history: &[MjtNum; "history buffer"; model.ffi().nhistory],
         qacc_warmstart: &[MjtNum; "acceleration used for warmstart"; model.ffi().nv],
         plugin_state: &[MjtNum; "plugin state"; model.ffi().npluginstate],
+        plastic: &[MjtNum; "plastic state"; model.ffi().nplastic],
         ctrl: &[MjtNum; "control"; model.ffi().nu],
         qfrc_applied: &[MjtNum; "applied generalized force"; model.ffi().nv],
         xfrc_applied: &[[MjtNum; 6] [force]; "applied Cartesian force/torque"; model.ffi().nbody],
@@ -2128,12 +2132,15 @@ impl<M: ModelType> MjData<M> {
         xmat: &[[MjtNum; 9] [force]; "Cartesian orientation of body frame"; model.ffi().nbody],
         xipos: &[[MjtNum; 3] [force]; "Cartesian position of body com"; model.ffi().nbody],
         ximat: &[[MjtNum; 9] [force]; "Cartesian orientation of body inertia"; model.ffi().nbody],
+        xiquat: &[[MjtNum; 4] [force]; "Cartesian orientation of body inertia"; model.ffi().nbody],
         xanchor: &[[MjtNum; 3] [force]; "Cartesian position of joint anchor"; model.ffi().njnt],
         xaxis: &[[MjtNum; 3] [force]; "Cartesian joint axis"; model.ffi().njnt],
         geom_xpos: &[[MjtNum; 3] [force]; "Cartesian geom position"; model.ffi().ngeom],
         geom_xmat: &[[MjtNum; 9] [force]; "Cartesian geom orientation"; model.ffi().ngeom],
+        geom_xquat: &[[MjtNum; 4] [force]; "Cartesian geom orientation"; model.ffi().ngeom],
         site_xpos: &[[MjtNum; 3] [force]; "Cartesian site position"; model.ffi().nsite],
         site_xmat: &[[MjtNum; 9] [force]; "Cartesian site orientation"; model.ffi().nsite],
+        site_xquat: &[[MjtNum; 4] [force]; "Cartesian site orientation"; model.ffi().nsite],
         cam_xpos: &[[MjtNum; 3] [force]; "Cartesian camera position"; model.ffi().ncam],
         cam_xmat: &[[MjtNum; 9] [force]; "Cartesian camera orientation"; model.ffi().ncam],
         light_xpos: &[[MjtNum; 3] [force]; "Cartesian light position"; model.ffi().nlight],
@@ -2149,15 +2156,16 @@ impl<M: ModelType> MjData<M> {
         flexedge_hessian: &[[MjtNum; 9] [force]; "oriented off-diagonal Hessian blocks"; model.ffi().nflexedge],
         flexedge_J: &[MjtNum; "flex edge Jacobian"; model.ffi().nJfe],
         flexedge_length: &[MjtNum; "flex edge lengths"; model.ffi().nflexedge],
-        flexvert_J: &[[MjtNum; 2] [force]; "flex vertex Jacobian"; model.ffi().nJfv],
-        flexvert_length: &[[MjtNum; 2] [force]; "flex vertex lengths"; model.ffi().nflexvert],
         bvh_aabb_dyn: &[[MjtNum; 6] [force]; "global bounding box (center, size)"; model.ffi().nbvhdynamic],
-        flexvert_lambda: &[MjtNum; "flex contact multiplier"; model.ffi().nflexvert],
+        flexvert_lambda: &[MjtNum; "weighted sum of flex contact multipliers"; model.ffi().nflexvert],
         flexvert_conage: &[i32; "flex contact age: <0 loaded, >0 steps since"; model.ffi().nflexvert],
         (mut = unsafe) ten_wrapadr: &[i32; "start address of tendon's path"; model.ffi().ntendon],
         (mut = unsafe) ten_wrapnum: &[i32; "number of wrap points in path"; model.ffi().ntendon],
         ten_J: &[MjtNum; "tendon Jacobian"; model.ffi().nJten],
+        ten_Jslip: &[MjtNum; "frictional bend slip Jacobians"; model.ffi().nJtenslip],
         ten_length: &[MjtNum; "tendon lengths"; model.ffi().ntendon],
+        cap_beta: &[MjtNum; "capstan exponent mu*theta per frictional bend"; model.ffi().ncap],
+        cap_weight: &[MjtNum; "cumulative tail weight per frictional bend"; model.ffi().ncap],
         (mut = unsafe) wrap_obj: &[[i32; 2] [force]; "geom id; -1: site; -2: pulley"; model.ffi().nwrap],
         wrap_xpos: &[[MjtNum; 6] [force]; "Cartesian 3D points in all paths"; model.ffi().nwrap],
         actuator_length: &[MjtNum; "actuator lengths, one per force output"; model.ffi().nout],
@@ -2194,6 +2202,7 @@ impl<M: ModelType> MjData<M> {
         qDeriv: &[MjtNum; "d (passive + actuator - bias) / d qvel"; model.ffi().nD],
         qLU: &[MjtNum; "sparse LU of (M - dt*qDeriv)"; model.ffi().nD],
         actuator_force: &[MjtNum; "actuator force in actuation space"; model.ffi().nout],
+        ten_tref: &[MjtNum; "tendon reference tension for capstan friction"; model.ffi().ntendon],
         qfrc_actuator: &[MjtNum; "actuator force in joint space"; model.ffi().nv],
         qfrc_smooth: &[MjtNum; "net unconstrained force"; model.ffi().nv],
         qacc_smooth: &[MjtNum; "unconstrained acceleration"; model.ffi().nv],
@@ -2210,8 +2219,8 @@ impl<M: ModelType> MjData<M> {
         (read = unsafe) efc_J_rowsuper: &[i32; "number of subsequent rows in supernode"; ffi().nefc],
         (read = unsafe) efc_J_colind: &[i32; "column indices in constraint Jacobian"; ffi().nJ],
         efc_J: &[MjtNum; "constraint Jacobian"; efc_j_len()],
-        efc_pos: &[MjtNum; "constraint position (equality, contact)"; ffi().nefc],
-        efc_margin: &[MjtNum; "inclusion margin (contact)"; ffi().nefc],
+        efc_pos: &[MjtNum; "constraint position (equality, limit, contact)"; ffi().nefc],
+        efc_margin: &[MjtNum; "inclusion margin (limit, contact)"; ffi().nefc],
         efc_frictionloss: &[MjtNum; "frictionloss (friction)"; ffi().nefc],
         (read = unsafe) efc_diagA: &[MjtNum; "diagonal of A matrix, approximate or exact"; ffi().nefc],
         (read = unsafe) efc_KBIP: &[[MjtNum; 4] [force]; "stiffness, damping, impedance, imp'"; ffi().nefc],
@@ -2272,7 +2281,8 @@ impl<M: ModelType> MjData<M> {
         (mut = unsafe) efm_dofid: &[i32; "block k -> dof address of its vertex triple"; ffi().nefmdof],
         (mut = unsafe) efm_con_ind: &[i32; "contact rows, packed [nnz, conid, colind...]"; ffi().nefmcon],
         efm_con_val: &[MjtNum; "contact rows, packed [scale, force, val...]"; ffi().nefmcon],
-        (read = unsafe) efm_L: &[MjtNum; "factored 3x3 blocks of M+K and packed tail data"; ffi().nefmL],
+        (read = unsafe) efm_conK: &[MjtNum; "packed aggregated contact lower-triangle CSR"; ffi().nefmconK],
+        (read = unsafe) efm_L: &[MjtNum; "packed Cholesky factor of M+K or island lists"; ffi().nefmL],
         (read = unsafe) efc_b: &[MjtNum; "linear cost term: J*qacc_smooth - aref"; ffi().nefc],
         (read = unsafe) iefc_aref: &[MjtNum; "reference pseudo-acceleration"; ffi().nefc],
         (read = unsafe) iefc_state: &[MjtConstraintState [force]; "constraint state"; ffi().nefc],
@@ -2336,6 +2346,7 @@ info_with_view!(Data, body,
      xquat: MjtNum,
      xmat: MjtNum,
      xipos: MjtNum,
+     xiquat: MjtNum,
      ximat: MjtNum,
      subtree_com: MjtNum,
      cinert: MjtNum,
@@ -2358,6 +2369,7 @@ info_with_view!(Data, camera,
 
 info_with_view!(Data, geom,
     [[geom_] xpos: MjtNum,
+     [geom_] xquat: MjtNum,
      [geom_] xmat: MjtNum],
     [],
     [], M: ModelType);
@@ -2399,6 +2411,7 @@ info_with_view!(Data, sensor,
 
 info_with_view!(Data, site,
     [[site_] xpos: MjtNum,
+     [site_] xquat: MjtNum,
      [site_] xmat: MjtNum],
     [],
     [], M: ModelType);
@@ -2406,7 +2419,8 @@ info_with_view!(Data, site,
 info_with_view!(Data, tendon,
     [[ten_] J: MjtNum,
      [ten_] length: MjtNum,
-     [ten_] velocity: MjtNum],
+     [ten_] velocity: MjtNum,
+     [ten_] tref: MjtNum],
     [[ten_] wrapadr: i32,
      [ten_] wrapnum: i32,
      [tendon_] efcadr: i32],
@@ -2673,8 +2687,8 @@ mod test {
         assert!(nefc > 0, "expected at least one effective constraint after stepping");
         let jar = vec![0.0; nefc];
         let mut cost = 0.0;
-        data.constraint_update(&jar, None, false).unwrap();
-        data.constraint_update(&jar, Some(&mut cost), true).unwrap();
+        data.constraint_update(&jar, None).unwrap();
+        data.constraint_update(&jar, Some(&mut cost)).unwrap();
     }
 
     #[test]
@@ -2861,11 +2875,11 @@ mod test {
 
         // correct length should not panic
         let jar = vec![0.0; nefc];
-        data.constraint_update(&jar, None, false).unwrap();
+        data.constraint_update(&jar, None).unwrap();
 
         // wrong length should return Err
         let bad_jar = vec![0.0; 1];
-        let result = data.constraint_update(&bad_jar, None, false);
+        let result = data.constraint_update(&bad_jar, None);
         assert!(result.is_err());
     }
 
@@ -4278,7 +4292,7 @@ mod test {
         }
     }
 
-    /// Verifies [force]-cast for flexvert_J (&[[MjtNum; 2]]) and flexvert_length (&[[MjtNum; 2]]).
+    /// Verifies that the flex vertex arrays are empty without a flex.
     /// In a model with no flexes, these should return empty slices.
     #[test]
     fn test_force_cast_flex_empty_slices() {
@@ -4288,8 +4302,6 @@ mod test {
         // Model has no flexes, so these should be empty
         assert!(data.flexvert_xpos().is_empty(), "no flex -> empty flexvert_xpos");
         assert!(data.flexelem_aabb().is_empty(), "no flex -> empty flexelem_aabb");
-        assert!(data.flexvert_j().is_empty(), "no flex -> empty flexvert_J");
-        assert!(data.flexvert_length().is_empty(), "no flex -> empty flexvert_length");
         assert!(data.flexedge_j().is_empty(), "no flex -> empty flexedge_J");
         assert!(data.flexedge_length().is_empty(), "no flex -> empty flexedge_length");
     }
