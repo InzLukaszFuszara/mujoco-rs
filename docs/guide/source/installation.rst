@@ -234,11 +234,11 @@ Static linking
 **Official MuJoCo builds** include the precompiled MuJoCo library only in its **shared (dynamic) form**.
 To statically link, you'll need to **compile** MuJoCo **yourself**.
 MuJoCo's build system doesn't (yet) support static linking, which is why
-we provide a modified MuJoCo repository with static linking support.
+we provide a patch for MuJoCo in ``patches/``.
 
 While MuJoCo-rs already provides a :ref:`rust_native_viewer`, we understand that some projects wish
 to use the original C++ based 3D viewer (also named Simulate).
-To enable this, the modified MuJoCo repository also includes changes that support
+To enable this, the patch also includes changes that support
 a safe interface between Rust and the C++ Simulate code. The C++ viewer is exposed through
 the ``cpp-viewer`` Cargo feature, which requires this static-linking setup.
 
@@ -249,8 +249,9 @@ To build statically linkable libraries, perform the following steps:
 3. Run commands:
    ::
 
-       git submodule update --init --recursive
-       cd ./mujoco/
+       git clone https://github.com/google-deepmind/mujoco.git --branch 4.2.0 --depth 1 mujoco-static
+       cd ./mujoco-static/
+       git apply ../patches/static-mujoco-4.2.0.patch
        cmake -B build -S . -DBUILD_SHARED_LIBS:BOOL=OFF -DMUJOCO_HARDEN:BOOL=OFF -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION:BOOL=OFF -DMUJOCO_BUILD_EXAMPLES:BOOL=OFF -DMUJOCO_BUILD_TESTS:BOOL=OFF
        cmake --build build --parallel --target glfw libmujoco_simulate --config=Release
 
@@ -276,18 +277,23 @@ To build statically linkable libraries, perform the following steps:
         compiler flags.
 
 4. Set the environment variable ``MUJOCO_STATIC_LINK_DIR`` to the **absolute** path of the ``lib/`` subdirectory
-   inside ``mujoco/build/`` (on some distributions, e.g. Fedora/RHEL, the directory may be ``lib64/``).
+   inside ``mujoco-static/build/`` (on some distributions, e.g. Fedora/RHEL, the directory may be ``lib64/``).
    Bash example:
 
    ::
 
-      export MUJOCO_STATIC_LINK_DIR=/path/mujoco/build/lib/
+      export MUJOCO_STATIC_LINK_DIR=/path/mujoco-static/build/lib/
 
 5. Build MuJoCo-rs
 
    ::
 
       cargo build
+
+.. attention::
+
+    The ``mujoco/`` submodule holds an older MuJoCo version. Its libraries do not match the bindings
+    of this MuJoCo-rs version, so do not link to them.
 
 .. attention::
 

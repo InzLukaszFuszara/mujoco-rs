@@ -1,11 +1,11 @@
 ---
 name: wasm-build
-description: Build MuJoCo from the mujoco/ submodule as a WebAssembly static library and run an example under Node.js via Emscripten. Use this when asked to build for WebAssembly / WASM / Emscripten, or to run examples in Node.js.
+description: Build MuJoCo as a WebAssembly static library and run an example under Node.js via Emscripten. Use this when asked to build for WebAssembly / WASM / Emscripten, or to run examples in Node.js.
 ---
 
 # WebAssembly Build (Emscripten)
 
-Build the `mujoco/` git submodule as a static WebAssembly library, link it with mujoco-rs, and run `examples/basic.rs` under Node.js.
+Build the official MuJoCo source as a static WebAssembly library, link it with mujoco-rs, and run `examples/basic.rs` under Node.js.
 
 ## Prerequisites
 
@@ -20,31 +20,18 @@ Build the `mujoco/` git submodule as a static WebAssembly library, link it with 
 source /home/davidhozic/repo/emsdk/emsdk_env.sh --no-check
 ```
 
-Check that the `mujoco/` submodule is at the version mujoco-rs expects
-(look for `+mj-X.Y.Z` in `Cargo.toml`). `mjVERSION_HEADER` encodes the version
-as `MAJ*1000000 + MIN*1000 + PATCH` (e.g. 3006000 = 3.6.0):
+The source is a clone of the official MuJoCo repository in `mujoco-wasm/`. Its tag must match
+`+mj-X.Y.Z` in `Cargo.toml`. The `mujoco/` submodule holds an older version, so do not use it.
 
-```bash
-grep "^version" Cargo.toml | head -1
-grep "mjVERSION_HEADER" mujoco/include/mujoco/mujoco.h | head -1
-```
-
-If the versions differ, check out the right tag:
-
-```bash
-git -C mujoco checkout X.Y.Z
-```
-
-> **Note:** `git fetch` is a disallowed networked operation. If the required tag is not
-> present locally, ask the user to run `git -C mujoco fetch --tags` manually before
-> proceeding.
+> **Note:** `git clone` is a networked operation. If `mujoco-wasm/` does not exist, ask the user to
+> run `git clone https://github.com/google-deepmind/mujoco.git --branch X.Y.Z --depth 1 mujoco-wasm`.
 
 ---
 
 ## Step 2 -- Configure MuJoCo for WebAssembly
 
 ```bash
-emcmake cmake -S mujoco -B mujoco/build/wasm
+emcmake cmake -S mujoco-wasm -B mujoco-wasm/build/wasm
 ```
 
 ---
@@ -58,7 +45,18 @@ every emcc invocation after all cmake-managed flags, so `-fwasm-exceptions` over
 present in the static sysroot).
 
 ```bash
-EMCC_CFLAGS="-fwasm-exceptions" cmake --build mujoco/build/wasm --target mujoco --parallel 8
+EMCC_CFLAGS="-fwasm-exceptions" cmake --build mujoco-wasm/build/wasm --target mujoco --parallel 8
+```
+
+`rustc` ignores `+whole-archive` with `emcc`. Merge the archive into one object file, or the linker
+removes the OBJ, STL, MSH and MJZ decoders:
+
+```bash
+cd mujoco-wasm/build/wasm/lib
+EMCC_CFLAGS="-fwasm-exceptions" emcc -r -Wl,--whole-archive libmujoco.a -Wl,--no-whole-archive -o mujoco.o
+rm libmujoco.a
+emar rcs libmujoco.a mujoco.o
+cd -
 ```
 
 ---
@@ -66,7 +64,7 @@ EMCC_CFLAGS="-fwasm-exceptions" cmake --build mujoco/build/wasm --target mujoco 
 ## Step 4 -- Build and run the Rust example
 
 ```bash
-LIB_DIR=$(realpath mujoco/build/wasm/lib)
+LIB_DIR=$(realpath mujoco-wasm/build/wasm/lib)
 EMCC_CFLAGS="-fwasm-exceptions" MUJOCO_STATIC_LINK_DIR="$LIB_DIR" \
     cargo build --example basic --target wasm32-unknown-emscripten
 

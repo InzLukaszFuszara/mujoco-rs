@@ -1,3 +1,13 @@
+8.3.1 (MuJoCo 4.2.0)
+======================
+
+.. rubric:: Bug fixes
+
+- Static builds can load OBJ, STL, MSH and MJZ files. The linker removed the decoders of these
+  formats. WebAssembly builds need one more step, see :ref:`wasm_building`.
+- The ``cpp-viewer`` feature works with MuJoCo 4.2.0. The changes to MuJoCo that it needs are now a patch in
+  ``patches/``, because the ``mujoco/`` submodule holds an older version. See :ref:`static_linking`.
+
 8.3.0 (MuJoCo 4.2.0)
 ======================
 

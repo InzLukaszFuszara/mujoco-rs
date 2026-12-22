@@ -12,7 +12,7 @@ python3 visual-tests/run.py target/debug/examples/rust_viewer target/visual
 
 The script needs Linux, `Xvfb`, `libXtst`, `libxkbcommon-x11`, Python 3 and Pillow. It starts a private
 X server, so it does not touch your desktop. A third argument can name a JSON file with other steps:
-`[["help_open", "key", ["F1"]]]`.
+`[["help_open", "key", ["F1"]]]`. The C++ viewer uses `visual-tests/cpp_viewer_steps.json`.
 
 ## Rules
 
@@ -120,6 +120,39 @@ INFO 04 move_h: the scene moved to the side. The objects are at the floor.
 The first run found one ERROR: the sphere was invisible and the capsule was flat. Filament needs the
 size along each axis, and a geom has only the radius. The example converts the size now, and the
 documentation of `MjrfRenderable::set_size` states the difference.
+
+### C++ viewer
+
+MuJoCo-rs 8.3.1, static MuJoCo 4.2.0 with the patch, software OpenGL, example `cpp_viewer`.
+
+```text
+INFO 00 start: the ball, the left panel and the right panel are visible.
+INFO 01 help_open: F1 shows the list of shortcuts.
+INFO 02 help_close: F1 hides the list.
+INFO 03 info_open: F2 shows the time, the frame rate and the memory. The time advances.
+INFO 04 info_close: F2 hides the box.
+WARNING 05 profiler_open: F3 shows four charts. They are small, because the window is only 853 x 480.
+INFO 06 profiler_close: F3 hides the charts.
+INFO 07 panel_close: Tab hides the left panel.
+INFO 08 panel_open: Tab shows the left panel.
+WARNING 09 joint_open: the section opens and is empty. The model has only a free joint, without a slider.
+INFO 10 joint_close: the section is closed.
+INFO 11 file_close: the section "File" is closed and the other sections move up.
+INFO 12 file_open: the section "File" is open.
+WARNING 13 color_open: a click without a drag closes the list at once. MuJoCo works this way.
+INFO 14 color_dismiss: a click in the scene changes nothing in the panels.
+INFO 15 panel_scroll: the left panel shows the lower items.
+INFO 16 panel_scroll_back: the left panel shows the top again.
+INFO 17 orbit: the camera turned, and the edge of the floor is visible.
+INFO 18 pan: the scene moved.
+INFO 19 scroll_up: the ball is smaller.
+INFO 20 scroll_down: the ball is larger and partly outside the view.
+WARNING 21 camera_free: no visible change, because the free camera was active.
+INFO 22 wireframe_on: W shows the floor as lines.
+INFO 23 wireframe_off: W shows the solid floor.
+```
+
+The button "Quit" ended `cpp_viewer` and `cpp_viewer_threaded` with exit code 0.
 
 ### Notes
 
