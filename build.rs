@@ -329,16 +329,22 @@ fn main() {
         println!("cargo::rerun-if-changed={}", path_lib_file.display());
         println!("cargo::rustc-link-search={}", path_lib_dir_display);
 
+        // The archive holds decoders and encoders that only register themselves at startup. Nothing
+        // references them, so the linker drops them without `+whole-archive`. `-bundle` keeps this order.
+        println!("cargo::rustc-link-lib=static:-bundle,+whole-archive=mujoco");
+
+        // `simulate` has its own copy of lodepng. After `mujoco`, the linker does not need that copy.
         #[cfg(feature = "cpp-viewer")]
         {
-            println!("cargo::rustc-link-lib=static=simulate");
-            println!("cargo::rustc-link-lib=static=glfw3");
+            println!("cargo::rustc-link-lib=static:-bundle=simulate");
+            println!("cargo::rustc-link-lib=static:-bundle=glfw3");
         }
 
-        println!("cargo::rustc-link-lib=static=mujoco");
-        println!("cargo::rustc-link-lib=static=tinyxml2");
-        println!("cargo::rustc-link-lib=static=qhullstatic_r");
-        println!("cargo::rustc-link-lib=static=ccd");
+        println!("cargo::rustc-link-lib=static:-bundle=tinyobjloader");
+        println!("cargo::rustc-link-lib=static:-bundle=miniz");
+        println!("cargo::rustc-link-lib=static:-bundle=tinyxml2");
+        println!("cargo::rustc-link-lib=static:-bundle=qhullstatic_r");
+        println!("cargo::rustc-link-lib=static:-bundle=ccd");
 
         if target_os == "linux" {
             println!("cargo::rustc-link-lib=stdc++");

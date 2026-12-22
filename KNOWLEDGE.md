@@ -49,7 +49,19 @@ the sequence and describes each step as INFO, WARNING or ERROR.
 
 - The safety class of the new index fields comes from the headers. It is conservative: a write to
   such a field is `unsafe`.
-- The `mujoco/` submodule and the C++ viewer still use the earlier MuJoCo version.
+- The `mujoco/` submodule holds an earlier MuJoCo version. Do not use it. `patches/` holds the same
+  changes for the official 4.2.0 source.
+
+## Static builds and WebAssembly
+
+- `patches/static-mujoco-4.2.0.patch` adds the C interface of the C++ viewer to MuJoCo. For a new MuJoCo
+  version, make a new patch.
+- MuJoCo decoders register themselves at startup. A static build must link the whole `libmujoco.a`, or
+  mesh and MJZ files do not load. `rustc` ignores `+whole-archive` with `emcc`, so merge the archive first.
+- `mujoco` is before `simulate` in the link order. Both hold lodepng, and the other order gives duplicate
+  symbols.
+- In WebAssembly, 427 unit tests pass. The other 16 need threads, the renderer, the user interface or a
+  64-bit target.
 
 ## Filament renderer
 

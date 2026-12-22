@@ -30,12 +30,7 @@ which pins emsdk 4.0.10, you need:
 
        rustup target add wasm32-unknown-emscripten
 
-2. **MuJoCo-rs repository with the submodule** (if not already done during
-   installation):
-
-   ::
-
-       git submodule update --init --recursive
+2. **MuJoCo-rs repository** (see :ref:`static_linking`).
 
 .. note::
 
@@ -51,23 +46,22 @@ which pins emsdk 4.0.10, you need:
 Building MuJoCo
 =============================
 
-Use either the ``mujoco/`` submodule (already initialized in the MuJoCo-rs
-repository) or a fresh clone of the official MuJoCo |MUJOCO_VERSION| release as the
-source directory.  The official unmodified tag is sufficient for WASM --- the
-submodule patches are only required for native/C++ features.
+Use a clone of the official MuJoCo |MUJOCO_VERSION| release as the source directory.
+The official unmodified tag is sufficient for WASM --- the patch in ``patches/`` is only
+required for native/C++ features.
 
 To clone the official release:
 
 ::
 
-    git clone https://github.com/google-deepmind/mujoco.git --branch 4.2.0 --depth 1
+    git clone https://github.com/google-deepmind/mujoco.git --branch 4.2.0 --depth 1 mujoco-wasm
 
-Then build (replace ``mujoco`` with the path to whichever source you chose):
+Then build:
 
 ::
 
-    emcmake cmake -S mujoco -B mujoco/build/wasm
-    EMCC_CFLAGS="-fwasm-exceptions" cmake --build mujoco/build/wasm --target mujoco --parallel
+    emcmake cmake -S mujoco-wasm -B mujoco-wasm/build/wasm
+    EMCC_CFLAGS="-fwasm-exceptions" cmake --build mujoco-wasm/build/wasm --target mujoco --parallel
 
 ``EMCC_CFLAGS="-fwasm-exceptions"`` is required because MuJoCo's ``CMakeLists.txt``
 injects ``-fexceptions``, which generates JS-only ``emscripten_longjmp`` calls that are
@@ -75,7 +69,20 @@ incompatible with the Rust side.  ``-fwasm-exceptions`` overrides it (last flag 
 and switches to native WebAssembly exception handling, keeping the ABI consistent with
 the Rust crate.
 
-The static archive is written to ``mujoco/build/wasm/lib/libmujoco.a``.
+The static archive is written to ``mujoco-wasm/build/wasm/lib/libmujoco.a``.
+
+Then merge the archive into one object file:
+
+::
+
+    cd mujoco-wasm/build/wasm/lib
+    EMCC_CFLAGS="-fwasm-exceptions" emcc -r -Wl,--whole-archive libmujoco.a -Wl,--no-whole-archive -o mujoco.o
+    rm libmujoco.a
+    emar rcs libmujoco.a mujoco.o
+    cd -
+
+Without this step the build succeeds, but MuJoCo cannot load OBJ, STL, MSH and MJZ files. Their
+decoders register themselves at startup, and the linker removes them from a normal archive.
 
 
 .. _wasm_rust_build:
@@ -90,7 +97,7 @@ Emscripten target.  ``EMCC_CFLAGS`` must match the flag used when building MuJoC
 ::
 
     EMCC_CFLAGS="-fwasm-exceptions" \
-        MUJOCO_STATIC_LINK_DIR=$(realpath mujoco/build/wasm/lib) \
+        MUJOCO_STATIC_LINK_DIR=$(realpath mujoco-wasm/build/wasm/lib) \
         cargo build --example basic --target wasm32-unknown-emscripten
 
 Cargo produces two output artifacts inside
@@ -114,7 +121,7 @@ the process; this is not a Rust panic, so it cannot be caught.  Add
 ::
 
     EMCC_CFLAGS="-fwasm-exceptions" \
-        MUJOCO_STATIC_LINK_DIR=$(realpath mujoco/build/wasm/lib) \
+        MUJOCO_STATIC_LINK_DIR=$(realpath mujoco-wasm/build/wasm/lib) \
         RUSTFLAGS="-C link-arg=-sALLOW_MEMORY_GROWTH=1" \
         cargo build --example <your_example> --target wasm32-unknown-emscripten
 
@@ -153,3 +160,16 @@ the compiled artifacts as ``index.html``, then serve that directory:
 
 Open http://127.0.0.1:8080/ and start the ``basic`` example from the page. Reload the page
 between two runs, because the Emscripten globals keep the state of the previous run.
+
+
+.. _wasm_limits:
+
+Limits
+=============================
+
+- MuJoCo has no renderer and no user interface in WASM. The functions with the prefixes ``mjr_`` and
+  ``mjui_`` are not available.
+- The build has no threads, so
+  :docs-rs:`~~mujoco_rs::wrappers::mj_batch::<struct>MjBatch::<method>try_new` returns an error.
+- :docs-rs:`~mujoco_rs::wrappers::fun::utility::<fn>mju_write_num_bytes` stops the program,
+  because the MuJoCo function does not support 32-bit targets.

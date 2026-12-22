@@ -1,0 +1,446 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 9aed8320630b..a8df9f57d2e8 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -141,6 +141,8 @@ endif()
+ # Emscripten does not support SHARED libs
+ if(NOT EMSCRIPTEN)
+   find_package(Threads REQUIRED)
++endif()
++if(BUILD_SHARED_LIBS AND NOT EMSCRIPTEN)
+   add_library(mujoco SHARED ${MUJOCO_RESOURCE_FILES})
+ else()
+   add_library(mujoco STATIC ${MUJOCO_RESOURCE_FILES})
+@@ -353,6 +355,9 @@ endif()
+ 
+ if(NOT EMSCRIPTEN AND NOT (APPLE AND MUJOCO_BUILD_MACOS_FRAMEWORKS))
+   set(MUJOCO_TARGETS mujoco)
++  if(NOT BUILD_SHARED_LIBS)
++    list(APPEND MUJOCO_TARGETS lodepng miniz)
++  endif()
+ 
+   # Install the libraries.
+   install(
+diff --git a/cmake/MujocoOptions.cmake b/cmake/MujocoOptions.cmake
+index 45961f308299..b9ef8d395cb2 100644
+--- a/cmake/MujocoOptions.cmake
++++ b/cmake/MujocoOptions.cmake
+@@ -197,6 +197,11 @@ elseif(MUJOCO_PGO_USE_PROFILE)
+   unset(_mujoco_pgo_profile)
+ endif()
+ 
++option(MUJOCO_MIRI_SUPPORT "Enable Miri-compatible allocation hooks" OFF)
++if(MUJOCO_MIRI_SUPPORT)
++  set(EXTRA_COMPILE_OPTIONS ${EXTRA_COMPILE_OPTIONS} -DMUJOCO_MIRI_SUPPORT)
++endif()
++
+ include(MujocoHarden)
+ set(EXTRA_COMPILE_OPTIONS ${EXTRA_COMPILE_OPTIONS} ${MUJOCO_HARDEN_COMPILE_OPTIONS})
+ set(EXTRA_LINK_OPTIONS ${EXTRA_LINK_OPTIONS} ${MUJOCO_HARDEN_LINK_OPTIONS})
+diff --git a/simulate/CMakeLists.txt b/simulate/CMakeLists.txt
+index 8249ddef50e3..c39e438ec8c6 100644
+--- a/simulate/CMakeLists.txt
++++ b/simulate/CMakeLists.txt
+@@ -213,18 +213,23 @@ add_library(mujoco::platform_ui_adapter ALIAS platform_ui_adapter)
+ add_library(libmujoco_simulate STATIC $<TARGET_OBJECTS:platform_ui_adapter> $<TARGET_OBJECTS:lodepng>)
+ set_target_properties(libmujoco_simulate PROPERTIES OUTPUT_NAME simulate)
+ add_library(mujoco::libmujoco_simulate ALIAS libmujoco_simulate)
+-set_target_properties(libmujoco_simulate PROPERTIES PUBLIC_HEADER "simulate.h;platform_ui_adapter.h;glfw_adapter.h;glfw_dispatch.h;glfw_corevideo.h;array_safety.h")
++set_target_properties(libmujoco_simulate PROPERTIES PUBLIC_HEADER "simulate_c.h;simulate.h;platform_ui_adapter.h;glfw_adapter.h;glfw_dispatch.h;glfw_corevideo.h;array_safety.h")
+ 
++# Mark MuJoCo as a static dependency when shared libs are off
++if(NOT BUILD_SHARED_LIBS)
++  target_compile_definitions(libmujoco_simulate PRIVATE MJ_STATIC)
++endif()
+ 
+ target_sources(
+   libmujoco_simulate
+-  PRIVATE simulate.cc
++  PRIVATE simulate.cc simulate_c.cc
+ )
+ target_include_directories(libmujoco_simulate
+     PUBLIC
+         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+     PRIVATE
+         $<TARGET_PROPERTY:lodepng,INTERFACE_INCLUDE_DIRECTORIES>
++        $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>
+ )
+ if(NOT SIMULATE_STANDALONE)
+   target_include_directories(
+diff --git a/simulate/glfw_adapter.cc b/simulate/glfw_adapter.cc
+index b9116ec34ffb..5c1d7af120e9 100644
+--- a/simulate/glfw_adapter.cc
++++ b/simulate/glfw_adapter.cc
+@@ -28,13 +28,22 @@
+ 
+ namespace mujoco {
+ namespace {
++static int glfw_initialization_count = 0;
++
+ int MaybeGlfwInit() {
+-  static const int is_initialized = []() {
+-    auto success = Glfw().glfwInit();
+-    if (success == GLFW_TRUE) { std::atexit(Glfw().glfwTerminate); }
+-    return success;
+-  }();
+-  return is_initialized;
++  if (glfw_initialization_count == 0) {
++    if (Glfw().glfwInit() != GLFW_TRUE) {
++      return GLFW_FALSE;
++    }
++  }
++  glfw_initialization_count++;
++  return GLFW_TRUE;
++}
++
++void MaybeGlfwTerminate() {
++  if (--glfw_initialization_count == 0) {
++    Glfw().glfwTerminate();
++  }
+ }
+ 
+ GlfwAdapter& GlfwAdapterFromWindow(GLFWwindow* window) {
+@@ -123,6 +132,7 @@ GlfwAdapter::~GlfwAdapter() {
+   FreeMjrContext();
+   Glfw().glfwMakeContextCurrent(nullptr);
+   Glfw().glfwDestroyWindow(window_);
++  MaybeGlfwTerminate();
+ }
+ 
+ std::pair<double, double> GlfwAdapter::GetCursorPosition() const {
+diff --git a/simulate/simulate.cc b/simulate/simulate.cc
+index 5204464e9f35..aab7276379f8 100644
+--- a/simulate/simulate.cc
++++ b/simulate/simulate.cc
+@@ -2164,6 +2164,14 @@ Simulate::Simulate(std::unique_ptr<PlatformUIAdapter> platform_ui,
+   mjv_defaultScene(&scn);
+ }
+ 
++Simulate::~Simulate() {
++  mjv_freeScene(&scn);
++  if (is_passive_) {
++    mj_deleteData(d_passive_);
++    mj_deleteModel(m_passive_);
++  }
++}
++
+ 
+ //------------------------- Synchronize render and physics threads ---------------------------------
+ 
+@@ -2505,7 +2513,9 @@ void Simulate::Load(mjModel* m, mjData* d, const char* displayed_filename) {
+     // Wait for the render thread to be done loading
+     // so that we know the old model and data's memory can
+     // be free'd by the other thread (sometimes python)
+-    cond_loadrequest.wait(lock, [this]() { return this->loadrequest == 0; });
++    cond_loadrequest.wait(lock, [this]() {
++        return this->loadrequest == 0 || this->exitrequest.load();
++    });
+   }
+ }
+ 
+@@ -3078,7 +3088,7 @@ void Simulate::Render() {
+ }
+ 
+ 
+-void Simulate::RenderLoop() {
++void Simulate::RenderInit() {
+   // Set timer callback (milliseconds)
+   mjcb_time = Timer;
+ 
+@@ -3151,9 +3161,9 @@ void Simulate::RenderLoop() {
+ 
+   frames_          = 0;
+   last_fps_update_ = mj::Simulate::Clock::now();
++}
+ 
+-  // run event loop
+-  while (!this->platform_ui->ShouldCloseWindow() && !this->exitrequest.load()) {
++void Simulate::RenderFrame() {
+     {
+       const MutexLock lock(this->mtx);
+ 
+@@ -3230,13 +3240,14 @@ void Simulate::RenderLoop() {
+       fps_             = frames_ / interval;
+       frames_          = 0;
+     }
+-  }
++}
+ 
+-  const MutexLock lock(this->mtx);
+-  mjv_freeScene(&this->scn);
+-  if (is_passive_) {
+-    mj_deleteData(d_passive_);
+-    mj_deleteModel(m_passive_);
++void Simulate::RenderLoop() {
++  RenderInit();
++
++  // run event loop
++  while (!this->platform_ui->ShouldCloseWindow() && !this->exitrequest.load()) {
++    RenderFrame();
+   }
+ 
+   this->exitrequest.store(2);
+diff --git a/simulate/simulate.h b/simulate/simulate.h
+index dfc00fade092..bbb68bf4a75a 100644
+--- a/simulate/simulate.h
++++ b/simulate/simulate.h
+@@ -55,6 +55,7 @@ class Simulate {
+            mjvOption*                         opt,
+            mjvPerturb*                        pert,
+            bool                               is_passive);
++  ~Simulate();
+ 
+   // Synchronize state with UI inputs, and update visualization.  If state_only
+   // is false mjData and mjModel will be updated, otherwise only the subset of
+@@ -81,6 +82,12 @@ class Simulate {
+   // load mjb or xml model that has been requested by load()
+   void LoadOnRenderThread();
+ 
++  // initialize the renderer
++  void RenderInit();
++
++  // render a single frame
++  void RenderFrame();
++
+   // render the ui to the window
+   void Render();
+ 
+diff --git a/simulate/simulate_c.cc b/simulate/simulate_c.cc
+new file mode 100644
+index 000000000000..062ac1a0a18d
+--- /dev/null
++++ b/simulate/simulate_c.cc
+@@ -0,0 +1,57 @@
++#include "simulate_c.h"
++#include "simulate.h"
++#include "glfw_adapter.h"
++#include <memory>
++
++extern "C" mujoco_Simulate* mujoco_cSimulate_create(
++    mjvCamera* cam,
++    mjvOption* opt,
++    mjvPerturb* pert,
++    mjvScene* user_scn
++) {
++    auto adapter = std::make_unique<mujoco::GlfwAdapter>();
++    // cast to mujoco_Simulate* for the C API
++    auto sim = new mujoco::Simulate(std::move(adapter), cam, opt, pert, true);
++    sim->user_scn = user_scn;
++    return reinterpret_cast<mujoco_Simulate*>(sim);
++}
++
++extern "C" void mujoco_cSimulate_RenderInit(mujoco_Simulate* sim_c) {
++    auto sim = reinterpret_cast<mujoco::Simulate*>(sim_c);
++    sim->RenderInit();
++}
++
++extern "C" void mujoco_cSimulate_Load(
++    mujoco_Simulate* sim_c, 
++    mjModel* m, 
++    mjData* d, 
++    const char* displayed_filename
++) {
++    auto sim = reinterpret_cast<mujoco::Simulate*>(sim_c);
++    sim->Load(m, d, displayed_filename);
++}
++
++extern "C" int mujoco_cSimulate_RenderStep(mujoco_Simulate* sim_c) {
++    auto sim = reinterpret_cast<mujoco::Simulate*>(sim_c);
++    if (sim->exitrequest.load() || sim->platform_ui->ShouldCloseWindow()) {
++        return 0;
++    }
++    sim->RenderFrame();
++    return 1;
++}
++
++extern "C" void mujoco_cSimulate_Sync(mujoco_Simulate* sim_c, int state_only) {
++    auto sim = reinterpret_cast<mujoco::Simulate*>(sim_c);
++    sim->Sync(state_only != 0);
++}
++
++extern "C" void mujoco_cSimulate_ExitRequest(mujoco_Simulate* sim_c) {
++    auto sim = reinterpret_cast<mujoco::Simulate*>(sim_c);
++    sim->exitrequest.store(1);
++    sim->cond_loadrequest.notify_all();
++}
++
++extern "C" void mujoco_cSimulate_destroy(mujoco_Simulate* sim_c) {
++    auto sim = reinterpret_cast<mujoco::Simulate*>(sim_c);
++    delete sim;
++}
+diff --git a/simulate/simulate_c.h b/simulate/simulate_c.h
+new file mode 100644
+index 000000000000..7a5014504acd
+--- /dev/null
++++ b/simulate/simulate_c.h
+@@ -0,0 +1,40 @@
++#ifndef MUJOCO_SIMULATE_SIMULATE_C_H_
++#define MUJOCO_SIMULATE_SIMULATE_C_H_
++
++#include <mujoco/mujoco.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++typedef struct mujoco_Simulate mujoco_Simulate;
++
++mujoco_Simulate* mujoco_cSimulate_create(
++    mjvCamera* cam,
++    mjvOption* opt,
++    mjvPerturb* pert,
++    mjvScene* user_scn
++);
++
++void mujoco_cSimulate_RenderInit(mujoco_Simulate* sim);
++
++void mujoco_cSimulate_Load(
++    mujoco_Simulate* sim, 
++    mjModel* m, 
++    mjData* d, 
++    const char* displayed_filename
++);
++
++int mujoco_cSimulate_RenderStep(mujoco_Simulate* sim);
++
++void mujoco_cSimulate_Sync(mujoco_Simulate* sim, int state_only);
++
++void mujoco_cSimulate_ExitRequest(mujoco_Simulate* sim);
++
++void mujoco_cSimulate_destroy(mujoco_Simulate* sim);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif  // MUJOCO_SIMULATE_SIMULATE_C_H_
+diff --git a/src/user/CMakeLists.txt b/src/user/CMakeLists.txt
+index b63f97dc463b..2d9a16f99cd2 100644
+--- a/src/user/CMakeLists.txt
++++ b/src/user/CMakeLists.txt
+@@ -36,6 +36,7 @@ set(MUJOCO_USER_SRCS
+     user_util.h
+     user_vfs.cc
+     user_vfs.h
++    user_miri.cc
+ )
+ 
+ target_sources(mujoco PRIVATE ${MUJOCO_USER_SRCS})
+diff --git a/src/user/user_miri.cc b/src/user/user_miri.cc
+new file mode 100644
+index 000000000000..ba55ae34fff9
+--- /dev/null
++++ b/src/user/user_miri.cc
+@@ -0,0 +1,112 @@
++#ifdef MUJOCO_MIRI_SUPPORT
++
++#include <cstddef>
++#include <cstdio>
++#include <cstdint>
++#include <new>
++
++#include <mujoco/mjexport.h>
++
++extern "C" {
++  void* mju_malloc(size_t size);
++  void mju_free(void* ptr);
++
++  // set by setup_miri_chunk_allocator
++  extern void* (*mju_user_malloc)(size_t);
++  extern void (*mju_user_free)(void*);
++}
++
++// Global C++ operator new/delete overrides.
++// These will catch all allocations within libmujoco.so.
++
++void* operator new(std::size_t size) {
++    return mju_malloc(size);
++}
++
++void operator delete(void* ptr) noexcept {
++    if (ptr) {
++        mju_free(ptr);
++    }
++}
++
++extern "C" {
++  //------------------------------ Miri Chunk Allocator ----------------------------------------------
++
++  // Miri cannot hand Rust a reference to memory that this library allocated, so MuJoCo allocates
++  // from memory that Rust owns. Each block gets a whole chunk of its own, so Miri knows the bounds
++  // of every block separately. One shared pool would put a block overrun inside the same Miri
++  // allocation, where nothing reports it.
++
++  #define MIRI_MAX_CHUNKS 32768
++
++  static unsigned char* miri_chunk_base[MIRI_MAX_CHUNKS];
++  static size_t miri_chunk_size[MIRI_MAX_CHUNKS];
++  static unsigned char* miri_chunk_block[MIRI_MAX_CHUNKS];  // handed-out block, 0 while free
++  static size_t miri_chunk_count = 0;
++
++  // Index of the first chunk that holds size bytes. The caller registers the chunks in ascending
++  // size order, so this is a binary search over miri_chunk_size.
++  static size_t miri_lower_bound(size_t size) {
++      size_t lo = 0, hi = miri_chunk_count;
++      while (lo < hi) {
++          size_t mid = lo + (hi - lo) / 2;
++          if (miri_chunk_size[mid] < size) {
++              lo = mid + 1;
++          } else {
++              hi = mid;
++          }
++      }
++      return lo;
++  }
++
++  static void* miri_chunk_malloc(size_t size) {
++      // mju_malloc pads to 64 on its default path, so keep the same slack and the same alignment.
++      size_t padded = size ? ((size + 63) / 64) * 64 : 64;
++      // Take the first free chunk at or above the requested size. A class that runs out therefore
++      // spills into the next one up, and only an empty pool fails.
++      for (size_t i = miri_lower_bound(padded); i < miri_chunk_count; i++) {
++          if (miri_chunk_block[i]) {
++              continue;
++          }
++          // Place the block against the end of the chunk. A one-byte overrun then leaves the
++          // chunk, which is the boundary Miri checks.
++          unsigned char* ptr = miri_chunk_base[i] + miri_chunk_size[i] - padded;
++          miri_chunk_block[i] = ptr;
++          return ptr;
++      }
++      printf("MIRI_LOG: miri_chunk_malloc(%zu) FAILED: no free chunk holds %zu bytes\n",
++             size, padded);
++      return NULL;
++  }
++
++  static void miri_chunk_free(void* ptr) {
++      for (size_t i = 0; i < miri_chunk_count; i++) {
++          if (miri_chunk_block[i] == ptr) {
++              miri_chunk_block[i] = 0;
++              return;
++          }
++      }
++      // A block from before the hooks were installed. Dropping it leaks, which stays safe.
++  }
++
++  // Registers the chunks that every later allocation is carved from, and installs the hooks.
++  // Each base must be 64-byte aligned, each size a multiple of 64, and the sizes must ascend.
++  MJAPI void setup_miri_chunk_allocator(unsigned char** bases, const size_t* sizes, size_t count) {
++      if (count > MIRI_MAX_CHUNKS) {
++          printf("MIRI_LOG: setup_miri_chunk_allocator: %zu chunks exceed the %d maximum\n",
++                 count, MIRI_MAX_CHUNKS);
++          count = MIRI_MAX_CHUNKS;
++      }
++      for (size_t i = 0; i < count; i++) {
++          miri_chunk_base[i] = bases[i];
++          miri_chunk_size[i] = sizes[i];
++          miri_chunk_block[i] = 0;
++      }
++      miri_chunk_count = count;
++
++      mju_user_malloc = miri_chunk_malloc;
++      mju_user_free = miri_chunk_free;
++  }
++}
++
++#endif
