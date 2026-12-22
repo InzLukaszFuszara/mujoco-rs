@@ -15,6 +15,9 @@ use crate::error::MjSceneError;
 use crate::getter_setter;
 use crate::mujoco_c::*;
 
+mod interaction;
+pub use interaction::align_to_camera;
+
 /// Result of a mouse-based selection query via [`MjvScene::find_selection`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneSelection {
@@ -325,24 +328,7 @@ impl MjvCamera {
     /// range, or a tracking camera (`MjtCamera::mjCAMERA_TRACKING`) whose `trackbodyid` is greater
     /// than or equal to the number of bodies.
     pub fn frame<M: ModelType>(&self, data: &MjData<M>) -> ([MjtNum; 3], [MjtNum; 3], [MjtNum; 3], [MjtNum; 3]) {
-        // mjv_cameraFrame indexes cam_xmat/cam_xpos by fixedcamid and subtree_com by trackbodyid
-        // without an upper bound; no other branch indexes a model or data array.
-        if self.type_ == MjtCamera::mjCAMERA_FIXED as i32 {
-            let ncam = data.model().ncam();
-            assert!(
-                self.fixedcamid >= 0 && (self.fixedcamid as i64) < ncam,
-                "fixed camera id {} is out of range for a model with {} cameras",
-                self.fixedcamid, ncam
-            );
-        } else if self.type_ == MjtCamera::mjCAMERA_TRACKING as i32 && self.trackbodyid >= 0 {
-            let nbody = data.model().nbody();
-            assert!(
-                (self.trackbodyid as i64) < nbody,
-                "tracked body id {} is out of range for a model with {} bodies",
-                self.trackbodyid, nbody
-            );
-        }
-
+        self.assert_frame_ids(data.model());
         let mut headpos = [0.0; 3];
         let mut forward = [0.0; 3];
         let mut up = [0.0; 3];
@@ -354,6 +340,34 @@ impl MjvCamera {
             );
         }
         (headpos, forward, up, right)
+    }
+
+    /// Panics if this is a fixed camera whose `fixedcamid` is out of range for `model`.
+    fn assert_fixed_id(&self, model: &MjModel) {
+        // C reads cam_xmat/cam_xpos by fixedcamid before it performs its own range check.
+        if self.type_ == MjtCamera::mjCAMERA_FIXED as i32 {
+            let ncam = model.ncam();
+            assert!(
+                self.fixedcamid >= 0 && (self.fixedcamid as i64) < ncam,
+                "fixed camera id {} is out of range for a model with {} cameras",
+                self.fixedcamid, ncam
+            );
+        }
+    }
+
+    /// Same as [`MjvCamera::assert_fixed_id`], and also panics if this is a tracking camera whose
+    /// `trackbodyid` is too large for `model`.
+    fn assert_frame_ids(&self, model: &MjModel) {
+        self.assert_fixed_id(model);
+        // mjv_cameraFrame indexes subtree_com by trackbodyid without an upper bound.
+        if self.type_ == MjtCamera::mjCAMERA_TRACKING as i32 && self.trackbodyid >= 0 {
+            let nbody = model.nbody();
+            assert!(
+                (self.trackbodyid as i64) < nbody,
+                "tracked body id {} is out of range for a model with {} bodies",
+                self.trackbodyid, nbody
+            );
+        }
     }
 
     /// Compute the `frustum` (zver, zhor, zclip) suitable for rendering.
@@ -926,6 +940,21 @@ impl MjvScene {
         assert!(self.is_compatible_with_model(model), "the model is not compatible with the scene");
     }
 
+    /// Panics unless `data` and `perturb` are valid inputs for the geom creation in C.
+    fn assert_geom_inputs<M: ModelType>(&self, data: &MjData<M>, perturb: &MjvPerturb) {
+        self.assert_compatible(data.model());
+
+        // MuJoCo does no bound checking for pert->select, thus invalid IDs leads to out-of-bound reads.
+        assert!((perturb.select as MjtSize) < data.model().nbody(), "selected perturbated body ID is outside the valid range");
+
+        // TODO: MuJoCo upstream bug. A negative numslices, or numslices + 1 overflowing int, makes
+        // mjv_catenary write outside its stack array. Remove once fixed upstream.
+        assert!(
+            (0..i32::MAX).contains(&data.model().vis().quality.numslices),
+            "vis.quality.numslices must be in 0..i32::MAX"
+        );
+    }
+
     /// Updates the scene from the current simulation state in `data`.
     ///
     /// The `catmask` parameter controls which geom categories are included
@@ -954,31 +983,8 @@ impl MjvScene {
         &mut self, data: &mut MjData<M>, opt: &MjvOption, perturb: &MjvPerturb,
         cam: &mut MjvCamera, catmask: i32,
     ) {
-        self.assert_compatible(data.model());
-
-        // mjv_updateScene -> mjv_updateCamera calls mjv_cameraFrame, whose mjCAMERA_FIXED branch
-        // reads d->cam_xmat + 9*fixedcamid / d->cam_xpos + 3*fixedcamid *before* C performs its own
-        // range check, so an out-of-range id is an out-of-bounds read. Guard it here, matching the
-        // check already in MjvCamera::frame(). (The free/tracking branches derive the frame from
-        // azimuth/elevation, and the tracking body id is range-checked by C before use.)
-        if cam.type_ == MjtCamera::mjCAMERA_FIXED as i32 {
-            let ncam = data.model().ncam();
-            assert!(
-                cam.fixedcamid >= 0 && (cam.fixedcamid as i64) < ncam,
-                "fixed camera id {} is out of range for a model with {} cameras",
-                cam.fixedcamid, ncam
-            );
-        }
-
-        // MuJoCo does no bound checking for pert->select, thus invalid IDs leads to out-of-bound reads.
-        assert!((perturb.select as MjtSize) < data.model().nbody(), "selected perturbated body ID is outside the valid range");
-
-        // TODO: MuJoCo upstream bug. A negative numslices, or numslices + 1 overflowing int, makes
-        // mjv_catenary write outside its stack array. Remove once fixed upstream.
-        assert!(
-            (0..i32::MAX).contains(&data.model().vis().quality.numslices),
-            "vis.quality.numslices must be in 0..i32::MAX"
-        );
+        self.assert_geom_inputs(data, perturb);
+        cam.assert_fixed_id(data.model());
 
         unsafe {
             mjv_updateScene(

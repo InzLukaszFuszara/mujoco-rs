@@ -1,7 +1,7 @@
 //! MuJoCo's unified logging API.
 //!
 //! [`crate::logging`] holds the bridge that sends a MuJoCo message to the [`log`] crate.
-use std::ffi::{CStr, c_char};
+use std::ffi::{CStr, CString, c_char};
 use std::ptr;
 
 use crate::{c_str_as_str_method, getter_setter};
@@ -218,4 +218,25 @@ pub fn log_warning(msg: &str) {
     let c_msg = printf_safe_cstring(msg);
     // SAFETY: `c_msg` holds no unmatched '%' format specifier.
     unsafe { mju_warning(c_msg.as_ptr()) }
+}
+
+/// Appends `message`, with the date and `kind` in front, to the log file `MUJOCO_LOG.TXT`.
+/// Wraps [`mju_writeLog`].
+///
+/// # Panics
+/// When either string contains '\0' characters, a panic occurs.
+pub fn write_log(kind: &str, message: &str) {
+    let (c_kind, c_message) = (CString::new(kind).unwrap(), CString::new(message).unwrap());
+    // SAFETY: both strings are valid, and C prints them with "%s".
+    unsafe { mju_writeLog(c_kind.as_ptr(), c_message.as_ptr()) }
+}
+
+/// Clears the user handlers for errors, warnings and memory. Wraps [`mju_clearHandlers`].
+///
+/// # Safety
+/// No other thread may call MuJoCo during the call, because MuJoCo reads the handlers without
+/// synchronization. Memory that a custom allocator returned must not reach MuJoCo afterwards.
+pub unsafe fn clear_handlers() {
+    // SAFETY: the caller excludes concurrent access.
+    unsafe { mju_clearHandlers() }
 }

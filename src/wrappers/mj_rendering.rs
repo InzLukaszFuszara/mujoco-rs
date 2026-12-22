@@ -9,6 +9,9 @@ use std::sync::{Arc, Mutex};
 use std::ffi::CString;
 use std::ptr;
 
+mod drawing;
+pub use drawing::{MjrRendererInfo, find_rect};
+
 /* Types */
 
 /// These are the possible grid positions for text overlays. They are used as an argument to the function
@@ -236,39 +239,7 @@ impl MjrContext {
         depth: Option<&mut [f32]>,
         viewport: &MjrRectangle,
     ) -> Result<(), MjrContextError> {
-        if viewport.width < 0 || viewport.height < 0 {
-            return Err(MjrContextError::InvalidViewport {
-                width: viewport.width,
-                height: viewport.height,
-            });
-        }
-        // Either product can wrap on a 32-bit target, which would let a short buffer pass.
-        let overflow = || MjrContextError::InvalidViewport {
-            width: viewport.width,
-            height: viewport.height,
-        };
-        let size = (viewport.width as usize)
-            .checked_mul(viewport.height as usize)
-            .ok_or_else(overflow)?;
-        if let Some(buf) = rgb.as_ref() {
-            let needed = size.checked_mul(3).ok_or_else(overflow)?;
-            if buf.len() < needed {
-                return Err(MjrContextError::BufferTooSmall {
-                    name: "rgb",
-                    got: buf.len(),
-                    needed,
-                });
-            }
-        }
-        if let Some(buf) = depth.as_ref()
-            && buf.len() < size
-        {
-            return Err(MjrContextError::BufferTooSmall {
-                name: "depth",
-                got: buf.len(),
-                needed: size,
-            });
-        }
+        check_pixel_buffers(rgb.as_ref().map(|x| x.len()), depth.as_ref().map(|x| x.len()), viewport)?;
 
         // SAFETY: viewport dimensions are validated above; buffer sizes are checked;
         // null is passed for None options. self.ffi is a valid context.
@@ -305,14 +276,8 @@ impl MjrContext {
     /// Panics if `overlay` or `overlay2` contains a byte at or above 0x7F (non-ASCII or DEL) or a
     /// NUL byte.
     pub fn overlay(&mut self, font: MjtFont, gridpos: MjtGridPos, viewport: MjrRectangle, overlay: &str, overlay2: Option<&str>) {
-        // C indexes charWidth/charWidthBig (127 entries) with each byte.
-        assert!(
-            overlay.bytes().chain(overlay2.unwrap_or("").bytes()).all(|b| b < 0x7F),
-            "the input text must be ASCII without DEL"
-        );
-
-        let c_overlay = CString::new(overlay).unwrap();
-        let c_overlay2 = overlay2.map(|x| CString::new(x).unwrap());
+        let c_overlay = drawable_text(overlay);
+        let c_overlay2 = overlay2.map(drawable_text);
 
         // SAFETY: CString pointers are valid for the duration of the call;
         // null is passed for None overlay2. self.ffi is a valid context.
@@ -446,6 +411,35 @@ impl MjrContext {
         [ffi] (allow_mut = false) charWidth: &[i32; 127]; "character widths: normal and shadow.";
         [ffi] (allow_mut = false) charWidthBig: &[i32; 127]; "character widths: big.";
     ]}
+}
+
+/// Checks that `viewport` is valid and that each present buffer holds its pixels.
+fn check_pixel_buffers(rgb_len: Option<usize>, depth_len: Option<usize>, viewport: &MjrRectangle)
+    -> Result<(), MjrContextError>
+{
+    let invalid = || MjrContextError::InvalidViewport { width: viewport.width, height: viewport.height };
+    if viewport.width < 0 || viewport.height < 0 {
+        return Err(invalid());
+    }
+    // Either product can wrap on a 32-bit target, which would let a short buffer pass.
+    let size = (viewport.width as usize).checked_mul(viewport.height as usize).ok_or_else(invalid)?;
+    let rgb_size = size.checked_mul(3).ok_or_else(invalid)?;
+    for (name, len, needed) in [("rgb", rgb_len, rgb_size), ("depth", depth_len, size)] {
+        if let Some(got) = len && got < needed {
+            return Err(MjrContextError::BufferTooSmall { name, got, needed });
+        }
+    }
+    Ok(())
+}
+
+/// Converts a text that MuJoCo draws to a C string.
+///
+/// # Panics
+/// Panics if `text` contains a NUL byte or a byte at or above 0x7F, because C indexes its table of
+/// 127 character widths with each byte.
+fn drawable_text(text: &str) -> CString {
+    assert!(text.bytes().all(|b| b < 0x7F), "the input text must be ASCII without DEL");
+    CString::new(text).unwrap()
 }
 
 impl Drop for MjrContext {

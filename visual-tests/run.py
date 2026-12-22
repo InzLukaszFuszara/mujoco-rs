@@ -19,6 +19,8 @@ DISPLAY = ":97"
 SCREEN = (1280, 720)
 STARTUP_TIMEOUT = 20.0
 SETTLE_TIME = 0.5
+# Two events in one frame can be lost, and software OpenGL draws a frame in more than 50 ms.
+EVENT_TIME = 0.15
 
 # Each step is (name, action, arguments). One step is one mouse or keyboard action.
 STEPS = [
@@ -89,7 +91,7 @@ class Input:
 
     def _flush(self):
         self.x11.XFlush(self.display)
-        time.sleep(0.05)
+        time.sleep(EVENT_TIME)
 
     def move(self, point):
         self.xtst.XTestFakeMotionEvent(self.display, -1, *point, 0)

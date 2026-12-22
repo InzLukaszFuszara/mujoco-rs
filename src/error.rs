@@ -228,6 +228,15 @@ pub enum MjSceneError {
     NonAsciiLabel,
     /// An integer value does not correspond to any known camera type variant.
     InvalidCameraType(i32),
+    /// A filesystem path argument contains invalid UTF-8.
+    InvalidUtf8Path,
+    /// A file I/O operation failed.
+    IoError {
+        /// Path of the file.
+        path: PathBuf,
+        /// Kind of the I/O failure.
+        kind: io::ErrorKind,
+    },
 }
 
 impl fmt::Display for MjSceneError {
@@ -271,6 +280,10 @@ impl fmt::Display for MjSceneError {
             }
             Self::InvalidCameraType(raw) => {
                 write!(f, "unknown camera type {raw}")
+            }
+            Self::InvalidUtf8Path => write!(f, "path contains invalid UTF-8"),
+            Self::IoError { path, kind } => {
+                write!(f, "file I/O failed for {}: {kind}", path.display())
             }
         }
     }
@@ -570,7 +583,37 @@ impl fmt::Display for MjVfsError {
 impl std::error::Error for MjVfsError {}
 
 
-/// Errors that can occur when loading MuJoCo plugin libraries.
+/// Errors that can occur in [`MjResource`](crate::wrappers::MjResource) operations.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum MjResourceError {
+    /// The provided path contains invalid UTF-8.
+    InvalidUtf8Path,
+    /// MuJoCo could not open the resource. Contains MuJoCo's error message.
+    OpenFailed(String),
+    /// The provider reported a read error. Contains its return code.
+    ReadFailed(i32),
+    /// MuJoCo could not write the resource. Contains MuJoCo's error message.
+    WriteFailed(String),
+    /// MuJoCo could not decode the resource. Contains MuJoCo's error message.
+    DecodeFailed(String),
+}
+
+impl fmt::Display for MjResourceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidUtf8Path => write!(f, "path contains invalid UTF-8"),
+            Self::OpenFailed(msg) => write!(f, "could not open the resource: {msg}"),
+            Self::ReadFailed(code) => write!(f, "could not read the resource (code {code})"),
+            Self::WriteFailed(msg) => write!(f, "could not write the resource: {msg}"),
+            Self::DecodeFailed(msg) => write!(f, "could not decode the resource: {msg}"),
+        }
+    }
+}
+
+impl std::error::Error for MjResourceError {}
+
+/// Errors that can occur when loading or registering MuJoCo plugins.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum MjPluginError {
@@ -578,6 +621,8 @@ pub enum MjPluginError {
     InvalidUtf8Path,
     /// The path string contains an interior null byte.
     NullBytePath,
+    /// MuJoCo rejected the resource provider.
+    ProviderRejected,
 }
 
 impl fmt::Display for MjPluginError {
@@ -585,6 +630,7 @@ impl fmt::Display for MjPluginError {
         match self {
             Self::InvalidUtf8Path => write!(f, "path contains invalid UTF-8"),
             Self::NullBytePath => write!(f, "path contains an interior null byte"),
+            Self::ProviderRejected => write!(f, "MuJoCo rejected the resource provider"),
         }
     }
 }

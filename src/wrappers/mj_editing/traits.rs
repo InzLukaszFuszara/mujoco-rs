@@ -4,6 +4,7 @@ use std::os::raw::c_void;
 use std::process::abort;
 use std::ffi::CString;
 use std::any::Any;
+use std::ptr;
 
 use crate::error::MjEditError;
 use crate::mujoco_c::*;
@@ -12,7 +13,7 @@ use crate::mujoco_c::*;
 /// crate from the keys that another language writes on the same element.
 const USER_VALUE_KEY_PREFIX: &str = "mujoco-rs:";
 
-use super::{MjSpec, MjsBody, MjsFrame, MjsSite, MjsJoint, MjsGeom, MjsCamera, MjsLight};
+use super::{MjSpec, MjSpecRef, MjsCompiler, MjsBody, MjsFrame, MjsSite, MjsJoint, MjsGeom, MjsCamera, MjsLight};
 use super::default::MjsDefault;
 use super::utility::*;
 
@@ -83,6 +84,20 @@ pub trait SpecItem: SpecElement {
     fn id(&self) -> Option<usize> {
         let id = unsafe { mjs_getId(self.element_pointer()) };
         usize::try_from(id).ok()
+    }
+
+    /// Returns the spec that originally defined this item. An attachment does not change it.
+    /// Wraps [`mjs_getOriginSpec`].
+    fn origin_spec(&self) -> Option<MjSpecRef<'_>> {
+        // SAFETY: the item is a live element, and its spec keeps the origin spec alive.
+        unsafe { MjSpecRef::from_ffi_ptr(mjs_getOriginSpec(self.element_pointer())) }
+    }
+
+    /// Returns the compiler options of the spec that originally defined this item.
+    /// Wraps [`mjs_getCompiler`].
+    fn origin_compiler(&self) -> Option<&MjsCompiler> {
+        // SAFETY: the item is a live element, and its spec keeps the origin spec alive.
+        unsafe { MjsCompiler::from_ffi_ptr(mjs_getCompiler(self.element_pointer())) }
     }
 
     /// Assign the item to a default class.
@@ -540,6 +555,12 @@ impl Attach for MjsSite {}
 
 /// Represents things that can be children of a frame.
 pub trait FrameChild: SpecItem {
+    /// Returns the frame that encloses the item. Wraps [`mjs_getFrame`].
+    fn enclosing_frame(&self) -> Option<&MjsFrame> {
+        // SAFETY: the item is a live element, and the frame belongs to the same spec.
+        unsafe { MjsFrame::from_ffi_ptr(mjs_getFrame(self.element_pointer())) }
+    }
+
     /// Puts the spec item/element into a parent frame, named `frame_name`.
     /// Wraps [`mjs_setFrame`].
     ///
@@ -582,6 +603,28 @@ pub trait FrameChild: SpecItem {
     fn with_frame(&mut self, frame_name: &str) -> Result<&mut Self, MjEditError> {
         self.set_frame(frame_name)?;
         Ok(self)
+    }
+}
+
+impl MjsBody {
+    /// Replaces this body with a frame that holds its children, and returns the frame.
+    /// Wraps [`mjs_bodyToFrame`].
+    ///
+    /// # Safety
+    /// MuJoCo frees the body on success. Do not use this handle, or another handle of the same
+    /// body, after the call.
+    ///
+    /// # Errors
+    /// Returns [`MjEditError::OperationFailed`] when MuJoCo rejects the body, such as the world
+    /// body.
+    pub unsafe fn convert_to_frame(&mut self) -> Result<&mut MjsFrame, MjEditError> {
+        // SAFETY: the body is a live element of its spec.
+        unsafe {
+            let spec = mjs_getSpec(self.element_pointer());
+            let mut body = ptr::from_mut(self.ffi_mut());
+            MjsFrame::from_ffi_ptr_mut(mjs_bodyToFrame(&mut body))
+                .ok_or_else(|| MjEditError::OperationFailed(read_spec_error(spec)))
+        }
     }
 }
 

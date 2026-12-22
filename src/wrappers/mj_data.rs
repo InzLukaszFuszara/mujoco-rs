@@ -14,6 +14,7 @@ use super::mj_auxiliary::MjContact;
 use super::mj_primitive::*;
 
 use std::ptr::{self, NonNull};
+use std::mem::ManuallyDrop;
 use std::sync::Arc;
 use std::ffi::CString;
 use std::borrow::Cow;
@@ -1822,6 +1823,17 @@ impl<M: ModelType> MjData<M> {
         Ok(())
     }
 
+    /// Counts `warning` in this data and logs the first one. `info` is the number that the message
+    /// reports. Wraps [`mj_warning`].
+    ///
+    /// # Panics
+    /// Panics if `warning` is `MjtWarning::mjNWARNING`.
+    pub fn warn(&mut self, warning: MjtWarning, info: i32) {
+        assert!(warning != MjtWarning::mjNWARNING, "mjNWARNING is not a warning");
+        // SAFETY: the data is valid, and the warning indexes the warning array in bounds.
+        unsafe { mj_warning(self.ffi_mut(), warning as i32, info) };
+    }
+
     /// Copy [`MjData`] to `destination` in full.
     /// Wraps [`mj_copyData`].
     ///
@@ -2290,6 +2302,26 @@ impl<M: ModelType> MjData<M> {
         (read = unsafe) efc_state: &[MjtConstraintState [force]; "constraint state"; ffi().nefc],
         (read = unsafe) efc_force: &[MjtNum; "constraint force in constraint space"; ffi().nefc],
         (read = unsafe) ifrc_constraint: &[MjtNum; "constraint force"; ffi().nidof]
+    }
+}
+
+impl<M: ModelType> MjData<M> {
+    /// Splits into the raw data and the model, without freeing either.
+    pub(crate) fn into_raw_parts(self) -> (*mut mjData, M) {
+        let this = ManuallyDrop::new(self);
+        // SAFETY: ManuallyDrop keeps the original from dropping the model a second time.
+        (this.data.as_ptr(), unsafe { ptr::read(&this.model) })
+    }
+
+    /// Joins the raw data and its model.
+    ///
+    /// # Safety
+    /// `data` must be valid, uniquely owned and made for `model`.
+    ///
+    /// # Panics
+    /// Panics if `data` is null.
+    pub(crate) unsafe fn from_raw_parts(data: *mut mjData, model: M) -> Self {
+        Self { data: NonNull::new(data).unwrap(), model }
     }
 }
 
@@ -5685,5 +5717,22 @@ mod test {
         let source = model.make_data();
         let mut destination = model.make_data();
         let _ = destination.copy_state_from_data(&source, 1 << MjtState::mjNSTATE as u32);
+    }
+
+    #[test]
+    fn test_warn_counts() {
+        let model = MjModel::from_xml_string("<mujoco/>").unwrap();
+        let mut data = MjData::new(&model);
+        data.warn(MjtWarning::mjWARN_CONTACTFULL, 3);
+        data.warn(MjtWarning::mjWARN_CONTACTFULL, 4);
+        let stat = &data.warning()[MjtWarning::mjWARN_CONTACTFULL as usize];
+        assert_eq!((stat.number, stat.lastinfo), (2, 4));
+    }
+
+    #[test]
+    #[should_panic(expected = "not a warning")]
+    fn test_warn_rejects_count_variant() {
+        let model = MjModel::from_xml_string("<mujoco/>").unwrap();
+        MjData::new(&model).warn(MjtWarning::mjNWARNING, 0);
     }
 }
